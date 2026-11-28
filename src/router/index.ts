@@ -1,10 +1,17 @@
-import { createMemoryHistory, createRouter } from 'vue-router';
+/* eslint-disable unicorn/no-top-level-side-effects */
 
+import { createWebHistory, createRouter } from 'vue-router';
+import type { RouteRecordRaw } from 'vue-router';
+
+import Atoms from '../pages/atoms.vue';
 import Home from '../pages/home.vue';
 
-const routes = [{ path: '/', component: Home }];
+const routes: RouteRecordRaw[] = [
+  { path: '/', component: Home },
+  { path: '/atoms', component: Atoms },
+];
 
 export const router = createRouter({
-  history: createMemoryHistory(),
+  history: createWebHistory(),
   routes,
 });

@@ -1,3 +1,5 @@
+/* eslint-disable unicorn/no-top-level-side-effects */
+
 import { directory } from 'virtual:file-meta';
 import type { Component } from 'vue';
 
