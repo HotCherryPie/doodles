@@ -24,10 +24,10 @@
     }
   },
   "scripts": {
-    "dev": "vite",
-    "dev+host": "vite --host",
-    "build": "vue-tsc -b && vite build",
-    "build+no-check": "vite build",
+    "dev": "vite ./app",
+    "dev+host": "vite ./app --host",
+    "build": "vite build ./app",
+    "build+check": "npm run typecheck && npm run build",
     "preview": "vite preview",
     "typecheck": "vue-tsc -b",
     "@:actions-up": "npx actions-up",

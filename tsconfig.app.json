@@ -3,7 +3,12 @@
     "@(67)/configs.js/tsconfig.base.json",
     "@(67)/configs.js/tsconfig.base.vite.json"
   ],
-  "include": ["src/**/*", "src/**/*.vue"],
+  "include": [
+    "app/src/**/*",
+    "app/src/**/*.vue",
+    "doodles/**/*",
+    "doodles/**/*.vue"
+  ],
 
   "compilerOptions": {
     // Without this `*.tsbuildinfo` file will be created on project root.
