@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pink Scoundrel — 3D Bow</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      #scene {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        touch-action: pan-y;
+      }
+      #error {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        font: 15px system-ui;
+        color: #8e0050;
+        text-align: center;
+      }
+      #error[hidden] {
+        display: none;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="error" hidden role="status"></div>
+
+    <script type="module">
+      const SETTINGS = {
+        voxelSize: 1, // identical cube dimensions on X, Y and Z
+        floatAmplitude: 0.24,
+        floatSpeed: 1.65, // radians per second
+        hoverDistance: 2.05, // world units toward the camera
+        hoverResponse: 8.5,
+        cameraDistance: 37,
+        cameraX: 0.24,
+        cameraY: -0.235,
+        shadowZ: -3.2, // invisible vertical receiver behind the bow
+        shadowOpacity: 0.2,
+        shadowBlur: 0.6, // world units
+        shadowSlopeX: 0.16, // light projects slightly right
+        shadowSlopeY: -0.1, // and slightly down
+      };
+
+      const SPRITE = [
+        '.............ABCCD',
+        '.............BEEEC',
+        '........ABBC.BD.DC',
+        '........BCDCD.C.DC',
+        '.........CDDED..DB',
+        '..........EDDCCBBE',
+        '........fCED.DDg..',
+        '.......fhfD...i...',
+        '..AB..fh.....i....',
+        '..BCC.Cf....h.....',
+        '..CEDEED...h......',
+        '..CCEDD...h.......',
+        '...DCD...h........',
+        'ABB.DCD.i.........',
+        'BEDC.CDi..........',
+        'CE...Bg...........',
+        'CEDDDB............',
+        'DCCCBE............',
+      ];
+
+      const PALETTE = {
+        A: '#ff00cc',
+        B: '#fe008c',
+        C: '#cb006f',
+        D: '#71003b',
+        E: '#a30058',
+        f: '#7e7e7e',
+        g: '#565656',
+        h: '#a7a7a7',
+        i: '#808080',
+      };
+
+      const error = document.querySelector('#error');
+      const canvas = document.querySelector('#scene');
+      try {
+        const THREE = await import('three');
+        init(THREE);
+      } catch (e) {
+        console.error(e);
+        error.textContent = 'Unable to load or init the scene.';
+        error.hidden = false;
+      }
+
+      function init(THREE) {
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          alpha: true,
+          antialias: true,
+        });
+        renderer.setClearColor(0x000000, 0);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.NoToneMapping;
+        const scene = new THREE.Scene();
+        scene.background = null;
+
+        // Perspective (not orthographic) so the hover translation visibly enlarges the bow.
+        const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 150);
+        const target = new THREE.Vector3(0, 0, 0);
+        const cameraDirection = new THREE.Vector3(
+          SETTINGS.cameraX,
+          SETTINGS.cameraY,
+          1,
+        ).normalize();
+        camera.position
+          .copy(target)
+          .addScaledVector(cameraDirection, SETTINGS.cameraDistance);
+        camera.lookAt(target);
+        const hoverDirection = camera.position.clone().normalize();
+
+        const ambient = new THREE.AmbientLight(0xffffff, 1.6);
+        const key = new THREE.DirectionalLight(0xffffff, 2.0);
+        key.position.set(-8, 15, 16);
+        const fill = new THREE.DirectionalLight(0xf5eaff, 0.55);
+        fill.position.set(11, -6, 8);
+        const rim = new THREE.DirectionalLight(0xffffff, 0.55);
+        rim.position.set(0, 5, -9);
+        scene.add(ambient, key, fill, rim);
+
+        const bow = new THREE.Group();
+        scene.add(bow);
+        const materials = Object.fromEntries(
+          Object.entries(PALETTE).map(([id, color]) => [
+            id,
+            new THREE.MeshLambertMaterial({ color }),
+          ]),
+        );
+        // All visible pixels, including the string and grip, are identical cubes.
+        // One shared geometry and one regular lattice: no gaps between face-neighbors, overlaps or extra links.
+        const size = SETTINGS.voxelSize;
+        const cubeGeometry = new THREE.BoxGeometry(size, size, size);
+        const voxels = [];
+
+        for (let row = 0; row < SPRITE.length; row++) {
+          for (let col = 0; col < SPRITE[row].length; col++) {
+            const id = SPRITE[row][col];
+            if (id === '.') continue;
+            const x = (col - 8.5) * size;
+            const y = (8.5 - row) * size;
+            const voxel = new THREE.Mesh(cubeGeometry, materials[id]);
+            voxel.position.set(x, y, 0);
+            bow.add(voxel);
+            voxels.push({ x, y });
+          }
+        }
+
+        // Project the real cube silhouette onto an invisible vertical plane
+        // parallel to the sprite (XY), behind it on the negative Z axis.
+        // The receiver is transparent everywhere except the blurred shadow.
+        const shadowSlope = {
+          x: SETTINGS.shadowSlopeX,
+          y: SETTINGS.shadowSlopeY,
+        };
+        const shadow = createSoftShadow();
+        scene.add(shadow.mesh);
+
+        function createSoftShadow() {
+          const half = size / 2;
+          const points = voxels.map((v) => {
+            const corners = [];
+            for (const dx of [-half, half])
+              for (const dy of [-half, half])
+                for (const dz of [-half, half]) {
+                  const distance = dz - SETTINGS.shadowZ;
+                  corners.push([
+                    v.x + dx + distance * shadowSlope.x,
+                    v.y + dy + distance * shadowSlope.y,
+                  ]);
+                }
+            return convexHull(corners);
+          });
+
+          const all = points.flat();
+          const pad = SETTINGS.shadowBlur * 5 + 0.5;
+          const minX = Math.min(...all.map((p) => p[0])) - pad;
+          const maxX = Math.max(...all.map((p) => p[0])) + pad;
+          const minY = Math.min(...all.map((p) => p[1])) - pad;
+          const maxY = Math.max(...all.map((p) => p[1])) + pad;
+          const width = maxX - minX,
+            height = maxY - minY;
+          const resolution = 40;
+          const mask = document.createElement('canvas');
+          mask.width = Math.ceil(width * resolution);
+          mask.height = Math.ceil(height * resolution);
+          const ctx = mask.getContext('2d');
+          ctx.fillStyle = '#000';
+          // Fill the union in one pass to avoid visible seams at shared cube edges.
+          ctx.beginPath();
+          for (const polygon of points) {
+            polygon.forEach(([x, y], i) => {
+              const px = ((x - minX) * mask.width) / width;
+              const py = ((maxY - y) * mask.height) / height;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+          }
+          ctx.fill();
+          const blurred = document.createElement('canvas');
+          blurred.width = mask.width;
+          blurred.height = mask.height;
+          const bctx = blurred.getContext('2d');
+          bctx.filter = `blur(${resolution * SETTINGS.shadowBlur}px)`;
+          bctx.drawImage(mask, 0, 0);
+          const texture = new THREE.CanvasTexture(blurred);
+          const material = new THREE.MeshBasicMaterial({
+            map: texture,
+            transparent: true,
+            opacity: SETTINGS.shadowOpacity,
+            depthWrite: false,
+            toneMapped: false,
+          });
+          const mesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(width, height),
+            material,
+          );
+          const centerX = (minX + maxX) / 2,
+            centerY = (minY + maxY) / 2;
+          mesh.position.set(centerX, centerY, SETTINGS.shadowZ);
+          return { mesh, material, centerX, centerY };
+        }
+        function convexHull(points) {
+          const sorted = points
+            .slice()
+            .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+          const cross = (o, a, b) =>
+            (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+          const half = (list) => {
+            const h = [];
+            for (const p of list) {
+              while (
+                h.length >= 2
+                && cross(h[h.length - 2], h[h.length - 1], p) <= 0
+              )
+                h.pop();
+              h.push(p);
+            }
+            return h;
+          };
+          const lo = half(sorted),
+            hi = half(sorted.slice().reverse());
+          lo.pop();
+          hi.pop();
+          return lo.concat(hi);
+        }
+
+        // Responsive camera framing preserves the whole object even on portrait screens.
+        function resize() {
+          const width = Math.max(1, canvas.clientWidth);
+          const height = Math.max(1, canvas.clientHeight);
+          const aspect = width / height;
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(width, height, false);
+          camera.aspect = aspect;
+          const viewHeight = Math.max(23.8, 22.2 / aspect);
+          camera.fov = THREE.MathUtils.radToDeg(
+            2 * Math.atan(viewHeight / (2 * SETTINGS.cameraDistance)),
+          );
+          camera.updateProjectionMatrix();
+          camera.updateMatrixWorld();
+        }
+
+        window.addEventListener('resize', resize);
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(canvas);
+        resize();
+
+        // Raycast only the bow. The transparent surroundings and shadow do not trigger hover.
+        const pointer = new THREE.Vector2();
+        const raycaster = new THREE.Raycaster();
+        let pointerInside = false;
+        let hovered = false;
+        let hoverAmount = 0;
+        let lastHit = -Infinity;
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        function updatePointer(event) {
+          const rect = canvas.getBoundingClientRect();
+          pointer.set(
+            ((event.clientX - rect.left) / rect.width) * 2 - 1,
+            (-(event.clientY - rect.top) / rect.height) * 2 + 1,
+          );
+          pointerInside =
+            event.pointerType !== 'touch' || event.type === 'pointerdown';
+        }
+        function clearPointer() {
+          pointerInside = false;
+          hovered = false;
+          lastHit = -Infinity;
+        }
+        canvas.addEventListener('pointermove', updatePointer);
+        canvas.addEventListener('pointerenter', updatePointer);
+        canvas.addEventListener('pointerdown', updatePointer);
+        canvas.addEventListener('pointerleave', clearPointer);
+        canvas.addEventListener('pointercancel', clearPointer);
+        canvas.addEventListener('pointerup', (event) => {
+          if (event.pointerType === 'touch') clearPointer();
+        });
+        window.addEventListener('blur', clearPointer);
+
+        let previousTime = null;
+        let elapsed = 0;
+        renderer.setAnimationLoop((now) => {
+          const dt =
+            previousTime === null ? 0 : (
+              Math.min((now - previousTime) / 1000, 0.05)
+            );
+          previousTime = now;
+          elapsed += dt;
+
+          // Check the current visible model. A tiny grace period prevents edge flicker.
+          bow.updateMatrixWorld(true);
+          if (pointerInside) {
+            raycaster.setFromCamera(pointer, camera);
+            if (raycaster.intersectObjects(bow.children, false).length)
+              lastHit = now;
+            hovered = now - lastHit < 105;
+          } else hovered = false;
+          canvas.style.cursor = hovered ? 'pointer' : 'default';
+          const desired = hovered ? 1 : 0;
+          hoverAmount =
+            motion.matches ? desired : (
+              THREE.MathUtils.damp(
+                hoverAmount,
+                desired,
+                SETTINGS.hoverResponse,
+                dt,
+              )
+            );
+          const bob =
+            motion.matches ? 0 : (
+              Math.sin(elapsed * SETTINGS.floatSpeed) * SETTINGS.floatAmplitude
+            );
+          bow.position
+            .copy(hoverDirection)
+            .multiplyScalar(SETTINGS.hoverDistance * hoverAmount);
+          bow.position.y += bob;
+
+          // The shadow stays on the rear plane while the bow floats and hovers.
+          // Translation toward the camera increases the light projection offset.
+          shadow.mesh.position.x =
+            shadow.centerX + bow.position.x + bow.position.z * shadowSlope.x;
+          shadow.mesh.position.y =
+            shadow.centerY + bow.position.y + bow.position.z * shadowSlope.y;
+          shadow.material.opacity =
+            SETTINGS.shadowOpacity / (1 + bow.position.z * 0.12);
+          renderer.render(scene, camera);
+        });
+      }
+    </script>
+  </body>
+</html>

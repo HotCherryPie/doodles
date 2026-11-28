@@ -1,0 +1,13 @@
+Here is a sprite of a bow. Can You make a 3d scene with 3d version of this bow using ThreeJS where
+- Bow "floats" in the air dropping soft subtle shadow
+  - Rear-facing shadow — the soft shadow should be projected onto an invisible vertical plane behind the bow.
+- Background of the scene is transparent
+- Camera placed a little to right and a little to bottom and pointed directly to bow
+- When user hovers bow it moves slightly closer to the camera
+
+Project requirements:
+- Project should be contained in a single HTML file
+- Use importmaps for importing libraries
+- Scripts should use type=module
+- Identical voxel dimensions — all voxels should be perfect 1 × 1 × 1 cubes, including the bowstring and grip.
+- Perfect grid alignment — every voxel should be positioned on the same uniform grid. Adjacent faces touch exactly, without gaps, overlaps or additional connecting geometry. Diagonal pixels retain their original corner-to-corner alignment.
