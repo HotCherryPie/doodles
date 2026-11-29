@@ -10,8 +10,15 @@ export default base({ tooling: getTsConfigIncludedFiles('./tsconfig.tooling.json
     },
   },
   {
-    name: 'override-for-doodles-index',
-    files: ['./src/doodles/*/index.ts'],
+    name: 'override-for-doodle-index',
+    files: ['./doodles/*/*/index.ts'],
+    rules: {
+      'import/no-default-export': 'off',
+    },
+  },
+  {
+    name: 'override-for-artboard-index',
+    files: ['./artboards/*/index.ts'],
     rules: {
       'import/no-default-export': 'off',
     },

@@ -4,10 +4,15 @@
     "@(67)/configs.js/tsconfig.base.vite.json"
   ],
   "include": [
-    "app/src/**/*",
     "app/src/**/*.vue",
+    "app/src/**/*",
+    "artboards/**/*.vue",
+    "artboards/**/*",
+    "bits/**/*.vue",
+    "bits/**/*",
+    "doodles/**/*.vue",
     "doodles/**/*",
-    "doodles/**/*.vue"
+    "global.d.ts"
   ],
 
   "compilerOptions": {

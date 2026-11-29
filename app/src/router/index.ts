@@ -3,13 +3,12 @@
 import { createWebHistory, createRouter } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 
-import Atoms from '../pages/atoms.vue';
-import Home from '../pages/home.vue';
+import { artboards } from '../artboards';
 
-const routes: RouteRecordRaw[] = [
-  { path: '/', component: Home },
-  { path: '/atoms', component: Atoms },
-];
+const routes: RouteRecordRaw[] = artboards.map((it) => ({
+  path: it.path,
+  component: it.component,
+}));
 
 export const router = createRouter({
   history: createWebHistory(),

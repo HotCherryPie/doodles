@@ -1,0 +1,52 @@
+/* TODO
+ * - Use font-display: block
+ * - Use locally installed fonts
+ * - All font-related css files should be inlined here
+ * - Use https://www.npmjs.com/package/vite-plugin-webfont-dl
+ */
+
+/* #region Remote */
+
+/* https://fonts.google.com/specimen/Inter */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+/* https://fonts.google.com/specimen/Nunito */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap');
+
+/* https://fonts.google.com/specimen/Sono */
+@import url('https://fonts.googleapis.com/css2?family=Sono:wght,MONO@200..800,1&display=swap');
+
+/* https://fonts.google.com/specimen/Sacramento */
+@import url('https://fonts.googleapis.com/css2?family=Sacramento&display=swap');
+
+/* https://fonts.google.com/specimen/Montserrat */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+
+/* https://fonts.google.com/specimen/JetBrains+Mono */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
+
+/* https://fonts.google.com/specimen/Shantell+Sans */
+@import url('https://fonts.googleapis.com/css2?family=Shantell+Sans:ital,wght,BNCE,INFM,SPAC@0,300..800,-100..100,0..100,0..100;1,300..800,-100..100,0..100,0..100&display=swap');
+
+/* https://fonts.google.com/specimen/Libre+Barcode+128 */
+@import url('https://fonts.googleapis.com/css2?family=Libre+Barcode+128&display=swap');
+
+/* #endregion Remote */
+
+/* #region Local */
+
+@import url('./fons/index.css');
+
+@import url('./anja-eliane/index.css');
+@import url('./bangers/index.css');
+@import url('./blaktur/index.css');
+@import url('./gelica/index.css');
+@import url('./mabook/index.css');
+@import url('./tactic-round-extended/index.css');
+@import url('./tactic-round-extra-extended/index.css');
+@import url('./tactic-round/index.css');
+@import url('./tactic-sans-extended/index.css');
+@import url('./tactic-sans-extra-extended/index.css');
+@import url('./tactic-sans/index.css');
+
+/* #endregion Local */

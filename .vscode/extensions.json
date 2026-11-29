@@ -1,5 +1,6 @@
 {
   "recommendations": [
+    "augustocdias.tasks-shell-input",
     "danvk.any-xray",
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",

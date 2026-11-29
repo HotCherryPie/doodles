@@ -1,3 +1,5 @@
+// https://code.visualstudio.com/docs/debugtest/tasks
+// https://code.visualstudio.com/docs/reference/tasks-appendix
 // https://code.visualstudio.com/docs/reference/variables-reference
 {
   "version": "2.0.0",
@@ -7,7 +9,11 @@
       "label": "Create doodle",
       "type": "shell",
       "command": "node",
-      "args": ["./scripts/create-doodle.ts", "${input:doodleName}"],
+      "args": [
+        "./scripts/create-doodle.ts",
+        "${input:doodleDirectory}",
+        "${input:doodleName}"
+      ],
       "icon": { "id": "add", "color": "terminal.ansiGreen" },
       "problemMatcher": []
     }
@@ -15,6 +21,16 @@
 
   // https://code.visualstudio.com/docs/reference/variables-reference#_input-variables
   "inputs": [
+    {
+      "type": "command",
+      "id": "doodleDirectory",
+      "command": "shellCommand.execute", // Requires `augustocdias.tasks-shell-input` extension
+      "args": {
+        "command": "for d in ./doodles/[!@]*; do if [ -d \"$d\" ]; then basename \"$d\"; fi; done",
+        "cwd": "${workspaceFolder}",
+        "description": "Select doodle directory"
+      }
+    },
     {
       "type": "promptString",
       "id": "doodleName",
