@@ -54,7 +54,7 @@ body {
 }
 
 .view {
-  contain: inline-size paint;
+  contain: inline-size;
   flex-grow: 1;
   border-inline-start: 1px solid #eee;
 }
