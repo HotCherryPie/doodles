@@ -13,8 +13,6 @@ import { createFile, DOODLES_DIRECTORY } from './utils.ts';
 await run();
 
 async function run() {
-  console.dir(process.argv);
-
   const selectedCollection = process.argv.at(2);
   const rawName = process.argv.at(3);
 
@@ -69,7 +67,7 @@ function getIndexTsFileText(name: string) {
 function getIndexVueFileText() {
   return dedent`
     <script setup lang="ts">
-    import { Bento } from '../../components';
+    import { Cell } from '../../@shared'
     </script>
 
     <template>

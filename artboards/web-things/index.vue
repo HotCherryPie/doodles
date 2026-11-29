@@ -31,6 +31,8 @@ const gap = '0.5rem';
 </template>
 
 <style module>
+@import url('../../assets/fonts/common.css');
+
 .root {
   figure {
     display: flex;
@@ -38,8 +40,8 @@ const gap = '0.5rem';
   }
 
   figcaption {
-    font-size: 0.75rem;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.6rem;
+    font-family: 'Allo', system-ui, sans-serif;
   }
 
   iframe {
@@ -48,7 +50,7 @@ const gap = '0.5rem';
     flex: 1;
     border-radius: 0.75rem;
     corner-shape: superellipse(1.6);
-    /* background-color: rgb(249, 249, 251); */
+    background-color: rgb(249, 249, 251);
   }
 
   code {

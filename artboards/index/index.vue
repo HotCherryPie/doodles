@@ -32,6 +32,8 @@ const gap = '0.5rem';
 </template>
 
 <style lang="css" module>
+@import url('../../assets/fonts/common.css');
+
 .bento {
   margin: 1rem 1rem;
   padding: calc(v-bind(gap) / 2);

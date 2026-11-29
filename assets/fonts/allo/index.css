@@ -1,0 +1,13 @@
+/* https://github.com/joshpuckett/allo/releases */
+
+/* https://github.com/joshpuckett/allo#axes */
+/* https://github.com/joshpuckett/allo#opentype-features */
+
+@font-face {
+  font-family: 'Allo';
+  src: url('./AlloVariable@1.1.1.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  font-variation-settings: 'ROND' 0; /* 50 by default */
+}

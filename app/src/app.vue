@@ -60,7 +60,8 @@ body {
 }
 
 .navigation {
-  font-family: 'Nunito', system-ui, sans-serif;
+  font-family: 'Allo';
+  font-variation-settings: 'ROND' 100;
   display: flex;
   flex-direction: column;
   padding: 1rem;
