@@ -11,6 +11,6 @@ const routes: RouteRecordRaw[] = artboards.map((it) => ({
 }));
 
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 });

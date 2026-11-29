@@ -10,8 +10,6 @@ const raw = import.meta.glob('./[^@]*/index.ts', {
   eager: true,
 }) as Record<string, ArtboardModule>;
 
-console.log('>>>X', raw);
-
 export const artboards = Object.entries(raw).map(([k, module]) => {
   const name = k
     // eslint-disable-next-line sonar/super-linear-regex
