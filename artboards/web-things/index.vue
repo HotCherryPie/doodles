@@ -42,6 +42,8 @@ const gap = '0.5rem';
   figcaption {
     font-size: 0.6rem;
     font-family: 'Allo', system-ui, sans-serif;
+    color: #0008;
+    padding-block: 1px;
   }
 
   iframe {
@@ -50,7 +52,7 @@ const gap = '0.5rem';
     flex: 1;
     border-radius: 0.75rem;
     corner-shape: superellipse(1.6);
-    background-color: rgb(249, 249, 251);
+    background-color: hsl(240 20% 96%);
   }
 
   code {

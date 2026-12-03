@@ -1,0 +1,56 @@
+<!-- Reference https://codepen.io/GreenSock/full/LYRwgPo -->
+<!doctype html>
+<html lang="en-001">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      font: 12px/1.25 system-ui;
+      user-select: none;
+    }
+    #scroller {
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-anchor: none;
+      overscroll-behavior: none;
+    }
+    #list {
+      width: max-content;
+      margin: 0 auto;
+      font-variant-numeric: tabular-nums;
+
+      > div {
+        padding-block: 2px;
+      }
+    }
+  </style>
+
+  <div id="scroller"></div>
+
+  <script type="module">
+    const scroller = document.querySelector('#scroller');
+    const list = Object.assign(document.createElement('div'), { id: 'list' });
+
+    list.innerHTML = Array.from({ length: 100 }, (_, i) => 'Example item')
+      .map((item, i) => `<div>${item} ${i.toString().padStart(4, '0')}</div>`)
+      .join('');
+
+    // Items + 2 copies above and below
+    scroller.append(list.cloneNode(true), list, list.cloneNode(true));
+
+    const listHeight = list.offsetHeight;
+
+    // Set scroll position to the first item of the actual items
+    scroller.scrollTop = listHeight;
+
+    scroller.addEventListener('scroll', () => {
+      const top = scroller.scrollTop;
+
+      // Wrap in either direction, preserving any overshoot.
+      if (top < listHeight || top >= 2 * listHeight)
+        scroller.scrollTop =
+          listHeight + (((top % listHeight) + listHeight) % listHeight);
+    });
+  </script>
+</html>

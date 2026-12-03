@@ -52,7 +52,7 @@ async function run() {
       pathe.join(directory, 'index.ts'),
       getIndexTsFileText(kind, rawName),
     ),
-    createFile(pathe.join(directory, 'index.vue'), getDoodleFileText(kind)),
+    createFile(pathe.join(directory, `index.${kind}`), getDoodleFileText(kind)),
   ]);
 
   consola.success(
