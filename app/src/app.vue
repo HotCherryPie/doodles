@@ -68,6 +68,8 @@ body {
   position: sticky;
   top: 0;
   height: max-content;
+  text-underline-offset: 0.2em;
+  line-height: 1.25;
 
   > a {
     user-select: none;

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+
+      .box {
+        width: 80px;
+        aspect-ratio: 1;
+        background: dodgerblue;
+        border-radius: 10px;
+        animation: bounce-in 0.45s forwards;
+      }
+
+      @keyframes bounce-in {
+        0% {
+          opacity: 0;
+          transform: scale(0.7);
+        }
+        45% {
+          transform: scale(1.05);
+        }
+        80% {
+          transform: scale(0.95);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="target" class="box"></div>
+    <button id="restart">Replay</button>
+
+    <script>
+      const restartAnimations = ($el) => {
+        $el.getAnimations().forEach((anim) => {
+          anim.cancel();
+          anim.play();
+        });
+      };
+
+      document.querySelector('#restart').addEventListener('click', (e) => {
+        restartAnimations(document.querySelector('#target'));
+      });
+    </script>
+  </body>
+</html>

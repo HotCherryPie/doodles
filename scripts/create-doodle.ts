@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-declarations-before-early-exit */
 /* eslint-disable ts/no-non-null-assertion */
 
 import fs from 'node:fs/promises';
@@ -6,27 +7,33 @@ import { consola } from 'consola';
 import { colorize } from 'consola/utils';
 import { dedent } from 'es-toolkit';
 import pathe from 'pathe';
-import { kebabCase, titleCase } from 'scule';
+import { kebabCase } from 'scule';
+import { arrayIncludes } from 'ts-extras';
 
 import { createFile, DOODLES_DIRECTORY } from './utils.ts';
+
+const kinds = ['html', 'vue'] as const;
+
+type DoodleKind = (typeof kinds)[number];
 
 await run();
 
 async function run() {
   const selectedCollection = process.argv.at(2);
-  const rawName = process.argv.at(3);
+  const kind = process.argv.at(3);
+  const rawName = process.argv.at(4);
 
-  if (rawName === undefined) throw new Error('No doodle name provided.');
   if (selectedCollection === undefined)
     throw new Error('No doodle collection provided.');
+  if (!arrayIncludes(kinds, kind)) throw new Error('Unsupported doodle kind.');
+  if (rawName === undefined) throw new Error('No doodle name provided.');
 
   const fixedName = rawName.trim().replaceAll(/\s+/g, '-');
   if (fixedName.length === 0) throw new Error('No doodle name provided.');
 
-  const name = kebabCase(fixedName);
-
   const doodles = await getDoodles();
 
+  const name = kebabCase(fixedName);
   const lastDoodle = doodles.at(-1)!;
   const lastDoodleNumber = lastDoodle.split('-', 1)[0]!;
   const numberPadding = lastDoodleNumber.length;
@@ -41,8 +48,11 @@ async function run() {
   );
 
   await Promise.all([
-    createFile(pathe.join(directory, 'index.ts'), getIndexTsFileText(name)),
-    createFile(pathe.join(directory, 'index.vue'), getIndexVueFileText()),
+    createFile(
+      pathe.join(directory, 'index.ts'),
+      getIndexTsFileText(kind, rawName),
+    ),
+    createFile(pathe.join(directory, 'index.vue'), getDoodleFileText(kind)),
   ]);
 
   consola.success(
@@ -52,36 +62,7 @@ async function run() {
     ),
   );
   consola.info(colorize('gray', pathe.join(directory, 'index.ts')));
-  consola.info(colorize('gray', pathe.join(directory, 'index.vue')));
-}
-
-function getIndexTsFileText(name: string) {
-  return dedent`
-    export { default } from './index.vue';
-
-    export const name = '${titleCase(name)}';
-
-  `;
-}
-
-function getIndexVueFileText() {
-  return dedent`
-    <script setup lang="ts">
-    import { Cell } from '../../@shared'
-    </script>
-
-    <template>
-      <Cell>
-        <div />
-      </Cell>
-    </template>
-
-    <style module>
-    .it {
-    }
-    </style>
-
-  `;
+  consola.info(colorize('gray', pathe.join(directory, `index.${kind}`)));
 }
 
 export async function getDoodles() {
@@ -95,4 +76,74 @@ export async function getDoodles() {
     .toSorted((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   return folders;
+}
+
+function getIndexTsFileText(kind: DoodleKind, name: string) {
+  if (kind === 'html') {
+    return dedent`
+      import source from './index.html?url';
+
+      export default {
+        source,
+        name: '${name}',
+        size: [3, 3],
+      } satisfies Doodle;
+
+    `;
+  }
+
+  return dedent`
+    import source from './index.vue';
+
+    export default {
+      source,
+      name: '${name}',
+    } satisfies Doodle;
+
+  `;
+}
+
+function getDoodleFileText(kind: DoodleKind) {
+  if (kind === 'html') {
+    return dedent`
+      <!doctype html>
+      <html lang="en-001">
+        <head>
+          <style>
+            body {
+              min-height: 100vh;
+              display: grid;
+              place-items: center;
+              margin: 0;
+              font-family: sans-serif;
+              box-sizing: border-box;
+            }
+          </style>
+        </head>
+
+        <body>
+          <div></div>
+        </body>
+      </html>
+
+    `;
+  }
+
+  return dedent`
+    <script setup lang="ts">
+    import { Cell } from '../../@shared';
+    </script>
+
+    <template>
+      <Cell>
+        <div></div>
+      </Cell>
+    </template>
+
+    <style module>
+    .it {
+    }
+    </style>
+
+  `;
 }

@@ -12,6 +12,7 @@
       "args": [
         "./scripts/create-doodle.ts",
         "${input:doodleDirectory}",
+        "${input:doodleKind}",
         "${input:doodleName}"
       ],
       "icon": { "id": "add", "color": "terminal.ansiGreen" },
@@ -22,8 +23,8 @@
   // https://code.visualstudio.com/docs/reference/variables-reference#_input-variables
   "inputs": [
     {
-      "type": "command",
       "id": "doodleDirectory",
+      "type": "command",
       "command": "shellCommand.execute", // Requires `augustocdias.tasks-shell-input` extension
       "args": {
         "command": "for d in ./doodles/[!@]*; do if [ -d \"$d\" ]; then basename \"$d\"; fi; done",
@@ -32,8 +33,15 @@
       }
     },
     {
-      "type": "promptString",
+      "id": "doodleKind",
+      "type": "pickString",
+      "default": "vue",
+      "options": [{ "value": "html" }, { "value": "vue" }],
+      "description": "Kind of doodle"
+    },
+    {
       "id": "doodleName",
+      "type": "promptString",
       "description": "Name of the doodle"
     }
   ]

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin: 0;
+        font-family: sans-serif;
+        box-sizing: border-box;
+      }
+
+      /* Equivalent to property without @property descriptor */
+      @property --a {
+        syntax: '*';
+        inherits: true;
+        initial-value: unset;
+      }
+
+      @property --b {
+        syntax: '<length>';
+        inherits: true;
+        initial-value: 0px;
+      }
+
+      .x {
+        > * {
+          text-transform: uppercase;
+          background-color: dodgerblue;
+          color: #fff;
+          border-radius: 0.2em;
+        }
+
+        > *:nth-child(1) {
+          font-size: 12px;
+        }
+        > *:nth-child(2) {
+          font-size: 22px;
+        }
+        > *:nth-child(3) {
+          font-size: 8px;
+        }
+      }
+
+      .a {
+        --a: 1em;
+        > * {
+          /* Resolves relative to current block */
+          margin-top: var(--a);
+        }
+      }
+
+      .b {
+        --b: 1em;
+        > * {
+          /* Resolves relative to block where --b specified */
+          margin-top: var(--b);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="x a">
+      <div>Lorem ipsum dolor.</div>
+      <div>Lorem ipsum</div>
+      <div>Lorem ipsum dolor.</div>
+    </div>
+
+    <div class="x b">
+      <div>Lorem ipsum dolor.</div>
+      <div>Lorem ipsum</div>
+      <div>Lorem ipsum dolor.</div>
+    </div>
+  </body>
+</html>

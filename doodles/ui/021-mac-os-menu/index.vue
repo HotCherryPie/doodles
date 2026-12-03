@@ -5,7 +5,7 @@ const items = ['', 'File', 'Edit', 'View', 'Window', 'Help'];
 </script>
 
 <template>
-  <Cell w="9">
+  <Cell w="8">
     <nav :class="$style.nav" focusgroup="menubar nomemory">
       <li v-for="it of items" :key="it" tabindex="1">
         <div>{{ it }}</div>
@@ -46,6 +46,7 @@ const items = ['', 'File', 'Edit', 'View', 'Window', 'Help'];
 
   > li {
     text-box: trim-both cap alphabetic;
+    font-size: 0.85em;
     padding: 0.5em calc(var(--gap) + 0.25em);
     border-radius: 0.5em;
 
