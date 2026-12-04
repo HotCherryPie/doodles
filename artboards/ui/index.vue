@@ -25,5 +25,6 @@ const gap = '0.5rem';
 .root {
   margin: 1rem;
   justify-self: center;
+  user-select: none;
 }
 </style>

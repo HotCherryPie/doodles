@@ -37,6 +37,7 @@ const gap = '0.5rem';
 .bento {
   margin: 1rem;
   justify-self: center;
+  user-select: none;
 
   background-color: #f9f9fb;
   outline: 1px solid #0001;

@@ -5,7 +5,7 @@ const location = ['~', 'articles', 'vcs', 'git'];
 </script>
 
 <template>
-  <Cell w="5">
+  <Cell w="6">
     <nav :class="$style.it">
       <span v-for="(it, i) in location" :key="i">
         <a href="" @click.prevent>{{ it }}</a>
