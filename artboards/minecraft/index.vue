@@ -12,7 +12,7 @@ const gap = '0.5rem';
 </script>
 
 <template>
-  <Bento :class="[$style.root, false && $style.rulers]" :gap :scale>
+  <Bento :class="$style.root" :gap :scale>
     <template v-for="it in Object.values(doodles)" :key="it.name">
       <component :is="it.source" />
     </template>
@@ -23,17 +23,7 @@ const gap = '0.5rem';
 @import url('../../assets/fonts/minecraft.css');
 
 .root {
-  margin: 1rem 1rem;
-  padding: calc(v-bind(gap) / 2);
-  /* background-color: #f9f9fb; */
-  /* outline: 1px solid #0001; */
-
-  &.rulers {
-    rule: 1px solid #0001;
-    rule-break: intersection;
-    rule-visibility-items: around;
-    rule-inset-junction: calc(v-bind(gap) / -2);
-    rule-inset-cap: -2rem;
-  }
+  margin: 1rem;
+  justify-self: center;
 }
 </style>

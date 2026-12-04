@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      body {
+        min-height: 100vh;
+        margin: 0;
+        font: 10px system-ui;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      output {
+        background-image: linear-gradient(
+          to right in oklch longer hue,
+          attr(stop type(<color>)),
+          attr(stop type(<color>))
+        );
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding-inline: 2ch;
+        color: #0005;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- https://oklch.com/#0.8,0.1,0,100 -->
+    <output stop="oklch(0.8 0.1 0)"><code>SRGB</code></output>
+
+    <!-- https://oklch.com/#0.7,0.15,0,100 -->
+    <output stop="oklch(0.7 0.15 0)"><code>P3</code></output>
+
+    <!-- https://oklch.com/#0.75,0.14,0,100 -->
+    <output stop="oklch(0.75 0.14 0)"><code>REC2020</code></output>
+  </body>
+</html>

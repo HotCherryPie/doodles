@@ -11,6 +11,7 @@
         margin: 0;
         font-family: sans-serif;
         box-sizing: border-box;
+        font-size: 24px;
       }
 
       /* Equivalent to property without @property descriptor */
@@ -30,34 +31,39 @@
         > * {
           text-transform: uppercase;
           background-color: dodgerblue;
-          color: #fff4;
-          border-radius: 0.2em;
+          color: #fff0;
+          border-radius: 4px;
+          margin-top: 2px;
+          user-select: none;
+          width: 50px;
         }
 
         > *:nth-child(1) {
           font-size: 12px;
         }
         > *:nth-child(2) {
-          font-size: 22px;
+          font-size: 36px;
         }
         > *:nth-child(3) {
-          font-size: 8px;
+          font-size: 24px;
         }
       }
 
       .a {
         --a: 1em;
+
         > * {
           /* Resolves relative to current block */
-          margin-top: var(--a);
+          height: var(--a);
         }
       }
 
       .b {
         --b: 1em;
+
         > * {
           /* Resolves relative to block where --b specified */
-          margin-top: var(--b);
+          height: var(--b);
         }
       }
     </style>
@@ -65,15 +71,15 @@
 
   <body>
     <div class="x a">
-      <div>Lorem ipsum dolor.</div>
-      <div>Lorem ipsum</div>
-      <div>Lorem ipsum dolor.</div>
+      <div>X</div>
+      <div>X</div>
+      <div>X</div>
     </div>
 
     <div class="x b">
-      <div>Lorem ipsum dolor.</div>
-      <div>Lorem ipsum</div>
-      <div>Lorem ipsum dolor.</div>
+      <div>X</div>
+      <div>X</div>
+      <div>X</div>
     </div>
   </body>
 </html>

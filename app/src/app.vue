@@ -51,6 +51,7 @@ body {
 <style lang="css" module>
 .root {
   display: flex;
+  min-height: 100dvh;
 }
 
 .view {

@@ -13,7 +13,7 @@ const gap = '0.5rem';
 </script>
 
 <template>
-  <Bento :class="$style.root" :gap :scale>
+  <Bento :class="$style.root" :gap :scale rulers="outline">
     <Cell
       v-for="it in doodles"
       :key="it.name"
@@ -34,6 +34,9 @@ const gap = '0.5rem';
 @import url('../../assets/fonts/common.css');
 
 .root {
+  margin: 1rem;
+  justify-self: center;
+
   figure {
     display: flex;
     flex-direction: column;
@@ -50,9 +53,6 @@ const gap = '0.5rem';
     contain: size;
     flex-basis: 0;
     flex: 1;
-    border-radius: 0.75rem;
-    corner-shape: superellipse(1.6);
-    background-color: hsl(240 20% 96%);
   }
 
   code {

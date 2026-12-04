@@ -35,8 +35,9 @@ const gap = '0.5rem';
 @import url('../../assets/fonts/common.css');
 
 .bento {
-  margin: 1rem 1rem;
-  padding: calc(v-bind(gap) / 2);
+  margin: 1rem;
+  justify-self: center;
+
   background-color: #f9f9fb;
   outline: 1px solid #0001;
 
