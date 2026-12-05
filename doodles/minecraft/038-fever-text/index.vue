@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { FeverText } from '../../../bits';
+import { FeverText } from '#bits/fever-text';
+
 import { Cell } from '../../@shared';
 </script>
 

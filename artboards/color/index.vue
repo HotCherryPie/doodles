@@ -2,7 +2,7 @@
 import { Cell } from '../../doodles/@shared';
 import { Bento } from '../@shared';
 
-const raw = import.meta.glob('../../doodles/color/*/index.ts', {
+const raw = import.meta.glob('#doodles/color/*/index.ts', {
   eager: true,
 }) as Record<string, { default: Doodle }>;
 
@@ -31,7 +31,7 @@ const gap = '0.5rem';
 </template>
 
 <style module>
-@import url('../../assets/fonts/common.css');
+@import url('#assets/fonts/common.css');
 
 .root {
   margin: 1rem;

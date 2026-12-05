@@ -35,6 +35,13 @@
     "@:node-modules-inspector": "npx node-modules-inspector",
     "@:nolyfill": "npx nolyfill"
   },
+  "imports": {
+    "#artboards": "./artboards/index.ts",
+    "#artboards/*": "./artboards/*",
+    "#assets/*": "./assets/*",
+    "#bits/*": "./bits/*/index.ts",
+    "#doodles/*": "./doodles/*"
+  },
   "dependencies": {
     "@vueuse/core": "~15.1.0",
     "@web-kits/audio": "~0.2.0",

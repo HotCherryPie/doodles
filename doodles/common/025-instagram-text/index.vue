@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { TextSticker } from '../../../bits';
+import { TextSticker } from '#bits/text-sticker';
+
 import { Cell } from '../../@shared';
 
 const text = 'Follow your own star';

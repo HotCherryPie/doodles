@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import { SparkyText } from '../../../bits';
+import { SparkyText } from '#bits/sparky-text';
+
 import { Cell } from '../../@shared';
 
 const a = ref(1);

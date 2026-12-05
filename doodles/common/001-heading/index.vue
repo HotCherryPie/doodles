@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { PanHeart } from '../../../bits';
+import { PanHeart } from '#bits/pan-heart';
+
 import { Cell } from '../../@shared';
 </script>
 

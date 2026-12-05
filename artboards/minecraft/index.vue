@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Bento } from '../@shared';
 
-const raw = import.meta.glob('../../doodles/minecraft/*/index.ts', {
+const raw = import.meta.glob('#doodles/minecraft/*/index.ts', {
   eager: true,
 }) as Record<string, { default: Doodle }>;
 
@@ -20,7 +20,7 @@ const gap = '0.5rem';
 </template>
 
 <style module>
-@import url('../../assets/fonts/minecraft.css');
+@import url('#assets/fonts/minecraft.css');
 
 .root {
   margin: 1rem;

@@ -3,7 +3,7 @@ import { ref } from 'vue';
 
 import { Bento } from '../@shared';
 
-const raw = import.meta.glob('../../doodles/common/*/index.ts', {
+const raw = import.meta.glob('#doodles/common/*/index.ts', {
   eager: true,
 }) as Record<string, { default: Doodle }>;
 
@@ -32,7 +32,7 @@ const gap = '0.5rem';
 </template>
 
 <style lang="css" module>
-@import url('../../assets/fonts/common.css');
+@import url('#assets/fonts/common.css');
 
 .bento {
   margin: 1rem;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Carton } from '../../../bits';
+import { Carton } from '#bits/carton';
+
 import { Cell } from '../../@shared';
 
 import Back from './side-back.vue';

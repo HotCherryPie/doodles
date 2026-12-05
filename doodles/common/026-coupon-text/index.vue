@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CouponText } from '../../../bits';
+import { CouponText } from '#bits/coupon-text';
+
 import { Cell } from '../../@shared';
 </script>
 

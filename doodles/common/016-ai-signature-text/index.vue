@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /* https://codepen.io/amazing-vishnya/pen/xbKMdKz */
 
-import { AiSignatureText } from '../../../bits';
+import { AiSignatureText } from '#bits/ai-signature-text';
+
 import { Cell } from '../../@shared';
 </script>
 

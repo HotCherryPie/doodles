@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Box } from '../../../bits';
+import { Box } from '#bits/box';
+
 import { Cell } from '../../@shared';
 </script>
 

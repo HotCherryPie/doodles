@@ -21,6 +21,7 @@
 
     "composite": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
 
     // Otherwise utility libraries like @vueuse/* can cause lint errors because
     //  their `lib` target is almost always set to `esnext` and the use

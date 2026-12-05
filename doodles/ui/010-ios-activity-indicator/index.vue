@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { IosActivityIndicator } from '../../../bits';
+import { IosActivityIndicator } from '#bits/ios-activity-indicator';
+
 import { Cell } from '../../@shared';
 </script>
 

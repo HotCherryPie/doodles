@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue';
 
-import { SwitchBox } from '../../../bits';
+import { SwitchBox } from '#bits/switch-box';
+
 import { Cell } from '../../@shared';
 
 const $a = useTemplateRef('a');
