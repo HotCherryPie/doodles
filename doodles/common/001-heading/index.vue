@@ -33,7 +33,6 @@ import { Cell } from '../../@shared';
   flex-direction: column;
   align-items: center;
   max-width: max-content;
-  pointer-events: none;
 }
 
 .heading {
@@ -82,6 +81,7 @@ import { Cell } from '../../@shared';
   position: absolute;
   inset: 0;
   z-index: 1;
+  pointer-events: none;
 
   * {
     width: var(--s);
