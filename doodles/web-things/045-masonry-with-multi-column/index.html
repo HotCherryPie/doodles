@@ -21,7 +21,6 @@
         columns: 6 20px;
 
         div {
-          height: random(30px, 60px);
           margin-block-end: var(--gap);
           width: 100%;
           display: inline-block;
@@ -30,6 +29,13 @@
           padding: 2px;
           box-sizing: border-box;
           border-radius: 4px;
+
+          &:nth-child(2n) {
+            height: random(20px, 30px);
+          }
+          &:nth-child(2n -1) {
+            height: random(40px, 60px);
+          }
         }
       }
     </style>

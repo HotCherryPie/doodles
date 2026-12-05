@@ -9,7 +9,7 @@ const raw = import.meta.glob('../../doodles/web-things/*/index.ts', {
 const doodles = Object.values(raw).map((it) => it.default);
 
 const scale = '2rem';
-const gap = '0.5rem';
+const gap = '0rem';
 </script>
 
 <template>
@@ -47,17 +47,18 @@ const gap = '0.5rem';
     font-size: 0.6rem;
     font-family: 'Allo', system-ui, sans-serif;
     color: #0008;
-    padding-block: 1px;
+    padding: 1px 2px;
+    border-bottom: 1px solid #eee;
+    text-align: center;
   }
 
   iframe {
     contain: size;
-    flex-basis: 0;
     flex: 1;
   }
 
   code {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: monospace;
   }
 }
 </style>
