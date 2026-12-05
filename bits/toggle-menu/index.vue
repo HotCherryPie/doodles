@@ -9,12 +9,13 @@ const [model] = defineModel<TItem>({ required: true });
 </script>
 
 <template>
-  <div :class="$style.root">
+  <div :class="$style.root" focusgroup="menubar nomemory">
     <button
       v-for="it of items"
       :key="it"
       type="button"
       :class="[$style.item, model === it && $style.active]"
+      :focusgroupstart="model === it ? true : undefined"
       @click="model = it"
     >
       <span>
@@ -36,6 +37,7 @@ const [model] = defineModel<TItem>({ required: true });
 }
 
 .item {
+  box-sizing: content-box; /* Fix for Chrome ??? */
   interpolate-size: allow-keywords;
   width: max-content;
   height: 1.5em;
@@ -73,8 +75,12 @@ const [model] = defineModel<TItem>({ required: true });
 
     > span {
       opacity: 0;
-      scale: 0.5;
+      scale: 0.8;
     }
+  }
+
+  &:focus-visible {
+    outline: 0.25em solid #0074e5c9;
   }
 }
 </style>
