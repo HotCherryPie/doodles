@@ -13,6 +13,7 @@ export default defineConfig((config) => ({
   },
 
   css: {
+    transformer: 'lightningcss',
     lightningcss: {
       cssModules: {
         customIdents: true,

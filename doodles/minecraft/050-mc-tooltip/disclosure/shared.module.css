@@ -1,0 +1,5 @@
+:root {
+  --preview-anchor-rest-name: --preview-anchor-rest;
+  --preview-anchor-hero-name: --preview-anchor-hero;
+  --transition-duration: 250ms;
+}

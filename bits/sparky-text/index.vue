@@ -32,8 +32,6 @@ defineSlots<{
 
 <style lang="css" module>
 .it {
-  color: var(--color);
-
   position: relative;
   text-box: trim-both ex alphabetic;
   display: inline-block;
@@ -47,47 +45,46 @@ defineSlots<{
     inset: -0.35em;
     content: '';
     image-rendering: pixelated;
-    background-image: var(--bg);
   }
 
   &.color-blue {
-    --color: blue;
-    --bg: url('./sparks/blue.gif');
+    color: blue;
+    background-image: url('./sparks/blue.gif?url');
   }
 
   &.color-cyan {
-    --color: dodgerblue;
-    --bg: url('./sparks/cyan.gif');
+    color: dodgerblue;
+    background-image: url('./sparks/cyan.gif');
   }
 
   &.color-green {
-    --color: lime;
-    --bg: url('./sparks/green.gif');
+    color: lime;
+    background-image: url('./sparks/green.gif');
   }
 
   &.color-magenta {
-    --color: #fc54d8;
-    --bg: url('./sparks/magenta.gif');
+    color: #fc54d8;
+    background-image: url('./sparks/magenta.gif');
   }
 
   &.color-orange {
-    --color: orange;
-    --bg: url('./sparks/orange.gif');
+    color: orange;
+    background-image: url('./sparks/orange.gif');
   }
 
   &.color-red {
-    --color: red;
-    --bg: url('./sparks/red.gif');
+    color: red;
+    background-image: url('./sparks/red.gif');
   }
 
   &.color-white {
-    --color: white;
-    --bg: url('./sparks/white.gif');
+    color: white;
+    background-image: url('./sparks/white.gif');
   }
 
   &.color-yellow {
-    --color: #ffe900;
-    --bg: url('./sparks/yellow.gif');
+    color: #ffe900;
+    background-image: url('./sparks/yellow.gif');
   }
 }
 </style>
