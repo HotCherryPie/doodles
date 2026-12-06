@@ -24,7 +24,15 @@ const Wrapper: FunctionalComponent = () => {
 <template>
   <slot :Wrapper>
     <template v-if="typeof doodle.source === 'string'">
-      <iframe src="doodle.source" />
+      <iframe
+        :src="doodle.source"
+        :style="{
+          contain: 'size',
+          placeSelf: 'stretch',
+          gridColumnEnd: `span ${doodle.size?.[0]}`,
+          gridRowEnd: `span ${doodle.size?.[1]}`,
+        }"
+      />
     </template>
 
     <template v-else>

@@ -1,0 +1,197 @@
+<!doctype html>
+<!-- Reference https://developer.apple.com/videos/play/wwdc2023/10036/ -->
+<html lang="en-001">
+  <head>
+    <style>
+      @import url('../../../assets/fonts/allo/index.css');
+      @import url('../../../assets/fonts/sf-pro-icons/index.css');
+
+      html {
+        font:
+          12px 'Allo',
+          'SF Pro Icons',
+          system-ui;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+
+      time {
+        font-family: 'Allo [round]';
+      }
+    </style>
+
+    <style>
+      .toc {
+        max-width: max-content;
+        margin: 0 auto;
+
+        display: grid;
+        grid-template-columns: [col-sub] max-content [col-main] auto;
+        gap: 0 1ch;
+
+        & > * {
+          /* Everything starts from main column by default  */
+          grid-column-start: col-main;
+          grid-column-end: -1;
+        }
+
+        a {
+          color: #2997ff;
+          cursor: pointer;
+          width: max-content;
+          text-underline-offset: 0.25em;
+
+          &:hover {
+            text-decoration: underline;
+          }
+        }
+
+        h2 {
+          font-size: 1.75rem;
+          margin: 1.5em 0 0.5em 0;
+          line-height: 1.125;
+          letter-spacing: 0.005em;
+          font-weight: 600;
+
+          &:first-child {
+            margin-top: 0;
+          }
+        }
+
+        h3 {
+          font-size: 1.25rem;
+          margin: 0.5em 0 0.5em 0;
+          line-height: 1.125;
+          letter-spacing: 0.005em;
+          font-weight: 500;
+        }
+
+        ul {
+          padding: 0;
+          margin: 0;
+        }
+
+        li {
+          line-height: 1.5;
+          list-style: none;
+        }
+
+        time {
+          font-variant-numeric: tabular-nums;
+          user-select: all;
+        }
+      }
+
+      .chapters {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: col-sub / -1; /* Same as `grid-column: 1 / -1` */
+
+        time {
+          color: #555;
+          opacity: 0.5;
+        }
+
+        a {
+          transition: opacity 0.25s;
+
+          &:is(.chapters:has(a:hover) a:not(:hover)) {
+            opacity: 0.75;
+          }
+        }
+
+        li {
+          display: grid;
+          grid-template-columns: subgrid;
+          grid-column: col-sub / -1;
+
+          &:hover {
+            time {
+              opacity: 1;
+            }
+          }
+        }
+      }
+
+      .resources {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: col-sub / -1; /* Same as `grid-column: 1 / -1` */
+
+        span {
+          user-select: none;
+          justify-self: end;
+          aspect-ratio: 1;
+          display: grid;
+          place-items: center;
+        }
+
+        li {
+          display: grid;
+          grid-template-columns: subgrid;
+          grid-column: col-sub / -1;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="toc">
+      <h2>Chapters</h2>
+
+      <ul class="chapters">
+        <li><time datetime="00:00">00:00</time><a>Welcome</a></li>
+        <li>
+          <time datetime="01:30">01:30</time><a>Explore the toggle trait</a>
+        </li>
+        <li>
+          <time datetime="02:46">02:46</time
+          ><a>Discover multi-platform accessibility</a>
+        </li>
+        <li>
+          <time datetime="03:58">03:58</time
+          ><a>Assign priority to announcements</a>
+        </li>
+        <li><time datetime="06:36">06:36</time><a>Meet the zoom action</a></li>
+        <li>
+          <time datetime="08:00">08:00</time
+          ><a>Refine VoiceOver direct touch experiences</a>
+        </li>
+        <li>
+          <time datetime="11:08">11:08</time
+          ><a>Customize accessibility content in SwiftUI</a>
+        </li>
+      </ul>
+
+      <h2>Resources</h2>
+
+      <ul class="resources">
+        <li>
+          <span aria-hidden="true">&#x10023F;</span>
+          <a>Accessibility updates</a>
+        </li>
+        <li>
+          <span aria-hidden="true">&#x10023F;</span>
+          <a>Accessibility</a>
+        </li>
+        <li>
+          <span aria-hidden="true">&#x100078;</span>
+          <a>Download video</a>
+        </li>
+      </ul>
+
+      <h2>Related Videos</h2>
+      <h3 style="margin-top: 0">WWDC 20203</h3>
+
+      <ul class="resources">
+        <li>
+          <span aria-hidden="true">&#x10006C;</span>
+          <a>What’s new in SwiftUI</a>
+        </li>
+      </ul>
+    </div>
+  </body>
+</html>
