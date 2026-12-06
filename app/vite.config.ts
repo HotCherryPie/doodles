@@ -11,4 +11,16 @@ export default defineConfig((config) => ({
   build: {
     outDir: '../dist/app',
   },
+
+  css: {
+    lightningcss: {
+      cssModules: {
+        customIdents: true,
+        dashedIdents: true,
+        animation: true,
+        container: true,
+        grid: true,
+      },
+    },
+  },
 }));
