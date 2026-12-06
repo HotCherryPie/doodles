@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// @ts-expect-error #imports resolve problem
+import { Presenter } from '#doodles/@shared';
+
 import { Bento } from '../@shared';
 
 const raw = import.meta.glob('#doodles/ui/*/index.ts', {
@@ -13,8 +16,8 @@ const gap = '0.5rem';
 
 <template>
   <Bento :class="$style.root" :gap :scale>
-    <template v-for="it in Object.values(doodles)" :key="it.name">
-      <component :is="it.source" />
+    <template v-for="doodle in Object.values(doodles)" :key="doodle.name">
+      <Presenter :doodle />
     </template>
   </Bento>
 </template>
