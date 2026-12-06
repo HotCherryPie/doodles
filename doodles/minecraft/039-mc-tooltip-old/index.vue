@@ -2,7 +2,7 @@
 import { onClickOutside } from '@vueuse/core';
 import { ref, useTemplateRef } from 'vue';
 
-import { Cell } from '../../@shared';
+import { Cell } from '../../@shared/index.ts';
 
 import Card from './card.vue';
 import Preview from './preview.vue';

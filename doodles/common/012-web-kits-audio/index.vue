@@ -47,6 +47,7 @@ const stringToHashRange = (from: string, max: number) =>
 .root {
   --dur: 250ms;
 
+  font-family: 'fons';
   font-size: 1.5rem;
   line-height: 1;
   text-align: center;
