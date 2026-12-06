@@ -60,5 +60,9 @@ const gap = '0rem';
   code {
     font-family: monospace;
   }
+
+  em {
+    color: deeppink;
+  }
 }
 </style>

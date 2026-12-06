@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font: 16px system-ui;
+        display: grid;
+        place-items: center;
+      }
+    </style>
+
+    <style>
+      .select {
+        width: 100%;
+        position: relative;
+
+        box-sizing: border-box;
+        display: flex;
+        border: 1px solid #ddd;
+        align-items: center;
+        border-radius: 0.5em;
+        gap: 0.25em;
+        padding-inline: 0.25em 0.4em;
+        padding-block: 0.25em;
+        height: 1.75em;
+        user-select: none;
+
+        span {
+          white-space: nowrap;
+          font-weight: 400;
+          text-box: trim-both cap alphabetic;
+        }
+
+        select {
+          appearance: none;
+          position: absolute;
+          inset: -1px; /* compensate border */
+          border-radius: inherit;
+          background-color: red;
+          opacity: 0.001; /* Keeps element interactive */
+        }
+
+        .icon {
+          color: #b70056;
+          background-color: #ff003347;
+          aspect-ratio: 1;
+          border-radius: 0.25em;
+          align-self: stretch;
+          display: grid;
+          place-items: center;
+          padding: 0.15em;
+
+          svg {
+            font-size: 0.9em;
+          }
+        }
+
+        .pictogram {
+          margin-inline-start: auto;
+          contain: size;
+          height: 0.8em;
+          aspect-ratio: 1;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="select">
+      <div class="icon">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="1 1 21.98 21.97"
+        >
+          <path
+            fill="currentColor"
+            fill-rule="evenodd"
+            d="M16.3 11.75c-.42-2.27-2.35-3.93-4.78-3.48s-4 2.65-3.68 5.03c.33 2.38 2.5 8.75 2.5 8.75s6.62-1.3 8.84-2.2a4.43 4.43 0 0 0 2.52-5.7c-.86-2.33-3.23-3.17-5.4-2.4"
+            clip-rule="evenodd"
+            opacity=".12"
+          />
+          <path
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M15.55 9.93q.57-1.03.87-1.72a4.43 4.43 0 0 0-2.24-5.8c-2.26-1.05-4.53.03-5.52 2.11-1.9-1.3-4.44-1.11-5.84.92a4.47 4.47 0 0 0 .96 6.15c.87.66 2.59 1.63 4.2 2.5m8.32-2.34c-.42-2.27-2.35-3.93-4.78-3.48s-4 2.65-3.68 5.03c.27 1.91 1.72 6.4 2.29 8.1q.09.31.19.42a.5.5 0 0 0 .25.14c.1.03.22 0 .46-.04 1.75-.36 6.36-1.35 8.15-2.07a4.43 4.43 0 0 0 2.52-5.7c-.86-2.33-3.23-3.17-5.4-2.4"
+          />
+        </svg>
+      </div>
+
+      <span>Recent</span>
+
+      <select oninput="this.previousElementSibling.innerText = this.value">
+        <option value="Recent files">Recent files</option>
+        <hr />
+        <option value="Home">Home</option>
+        <option value="Downloads">Downloads</option>
+        <option value="Documents">Documents</option>
+        <option value="Desktop">Desktop</option>
+        <hr />
+        <option value="Bin">Bin</option>
+      </select>
+
+      <svg
+        class="pictogram"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 13.62 19.58"
+      >
+        <path
+          d="M6.81 0q-.5 0-.89.4L.37 5.73q-.35.31-.37.82C0 7.21.52 7.7 1.14 7.7c.27 0 .56-.08.82-.33L6.8 2.61l4.85 4.75c.25.24.56.33.83.33a1.12 1.12 0 0 0 .76-1.96L7.7.4Q7.3 0 6.81 0m0 19.57q.5 0 .9-.4l5.54-5.32q.35-.32.37-.83c0-.65-.52-1.14-1.13-1.14-.27 0-.58.1-.83.33l-4.85 4.76-4.85-4.76a1.1 1.1 0 0 0-.82-.33 1.13 1.13 0 0 0-.77 1.97l5.55 5.33q.39.4.9.4"
+        ></path>
+      </svg>
+    </div>
+  </body>
+</html>
