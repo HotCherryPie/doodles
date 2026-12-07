@@ -50,6 +50,8 @@ const gap = '0rem';
     padding: 1px 2px;
     border-bottom: 1px solid #eee;
     text-align: center;
+    height: calc-size(auto, round(up, size, 20px));
+    align-content: center;
   }
 
   iframe {

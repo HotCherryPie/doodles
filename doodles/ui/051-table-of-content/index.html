@@ -3,8 +3,25 @@
 <html lang="en-001">
   <head>
     <style>
-      @import url('../../../assets/fonts/allo/index.css');
-      @import url('../../../assets/fonts/sf-pro-icons/index.css');
+      @font-face {
+        font-family: 'Allo';
+        src: url('https://cdn.jsdelivr.net/gh/joshpuckett/allo@main/fonts/variable/AlloVariable.ttf')
+          format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        font-variation-settings: 'ROND' 0; /* 50 by default */
+      }
+
+      @font-face {
+        font-family: 'Allo [round]';
+        src: url('https://cdn.jsdelivr.net/gh/joshpuckett/allo@main/fonts/variable/AlloVariable.ttf')
+          format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        font-variation-settings: 'ROND' 100; /* 50 by default */
+      }
 
       html {
         font:

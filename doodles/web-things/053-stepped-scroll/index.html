@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font: calc(100vh / 11 * 0.6) system-ui;
+        user-select: none;
+      }
+    </style>
+
+    <style>
+      .stepped {
+        width: 100vw;
+        height: 100vh;
+        overscroll-behavior-y: contain; /* Works with `contain`! */
+        overscroll-behavior-x: none;
+        container-type: size; /* 100cqh = this box's height, for the list inside */
+        overflow-y: auto;
+        padding-inline: 2px;
+        box-sizing: border-box;
+      }
+
+      ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      li {
+        white-space: nowrap; /* one 20px row per item, so both lists stay in step */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 20px;
+      }
+
+      /* Scroll progress: 0 at the top, 1 at the bottom, over the whole scroll range */
+      @property --p {
+        syntax: '<number>';
+        inherits: false;
+        initial-value: 0;
+      }
+      @keyframes progress {
+        to {
+          --p: 1;
+        }
+      }
+
+      .window {
+        position: sticky; /* stays put while .stepped scrolls */
+        top: 0;
+        height: 100cqh;
+        overflow: clip;
+      }
+
+      /* In translate, 100% is the list's own height and 100cqh is the visible height,
+         so (100% - 100cqh) is the scroll distance and --p times it is the scroll offset. */
+      .window ol {
+        animation: progress linear both;
+        animation-timeline: scroll(); /* .stepped's own scroll position */
+        translate: 0 round(nearest, calc(var(--p) * (100cqh - 100%)), 20px);
+      }
+
+      .ghost {
+        margin-top: -100cqh; /* sits under .window; only gives .stepped its scroll height */
+        visibility: hidden;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="stepped">
+      <div class="window">
+        <ol>
+          <!-- Content here -->
+        </ol>
+      </div>
+      <ol class="ghost" aria-hidden="true"></ol>
+    </div>
+
+    <script>
+      const list = document.querySelector('.window ol');
+      list.innerHTML = Array.from({ length: 100 }, (_, i) => 'Example item')
+        .map((item, i) => `<li>${item} ${i.toString().padStart(4, '0')}</li>`)
+        .join('');
+
+      // Same rows in the hidden list
+      document.querySelector('.ghost').innerHTML =
+        document.querySelector('.window ol').innerHTML;
+    </script>
+  </body>
+</html>
