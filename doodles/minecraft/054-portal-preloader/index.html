@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font: 12px system-ui;
+        display: grid;
+        place-items: center;
+      }
+    </style>
+
+    <style>
+      .portal {
+        display: grid;
+        grid-template-columns: repeat(4, 8px);
+        grid-template-rows: repeat(5, 8px);
+        gap: 2px;
+        padding: 4px;
+        border: 12px solid #0000;
+        box-shadow:
+          inset 0 0 0 2px #eecdff,
+          0 0 0 2px #eecdff;
+      }
+      .portal i {
+        background: var(--pixel);
+        opacity: 0.25;
+        animation: breathe 3s steps(3, end) infinite;
+        animation-delay: var(--delay);
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 0.4;
+        }
+        45%,
+        56% {
+          opacity: 0.95;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="portal">
+      <i style="--pixel: #ff719e; --delay: -0s"></i>
+      <i style="--pixel: #ff719e; --delay: -0.15s"></i>
+      <i style="--pixel: #ff719e; --delay: -0.3s"></i>
+      <i style="--pixel: #ff719e; --delay: -0.45s"></i>
+      <i style="--pixel: #f6b65b; --delay: -0.334s"></i>
+      <i style="--pixel: #f6b65b; --delay: -0.484s"></i>
+      <i style="--pixel: #f6b65b; --delay: -0.634s"></i>
+      <i style="--pixel: #f6b65b; --delay: -0.784s"></i>
+      <i style="--pixel: #6fdec0; --delay: -0.667s"></i>
+      <i style="--pixel: #6fdec0; --delay: -0.817s"></i>
+      <i style="--pixel: #6fdec0; --delay: -0.968s"></i>
+      <i style="--pixel: #6fdec0; --delay: -1.118s"></i>
+      <i style="--pixel: #72baff; --delay: -1.001s"></i>
+      <i style="--pixel: #72baff; --delay: -1.151s"></i>
+      <i style="--pixel: #72baff; --delay: -1.301s"></i>
+      <i style="--pixel: #72baff; --delay: -1.451s"></i>
+      <i style="--pixel: #c396ff; --delay: -1.335s"></i>
+      <i style="--pixel: #c396ff; --delay: -1.485s"></i>
+      <i style="--pixel: #c396ff; --delay: -1.635s"></i>
+      <i style="--pixel: #c396ff; --delay: -1.785s"></i>
+    </div>
+  </body>
+</html>

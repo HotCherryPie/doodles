@@ -94,8 +94,6 @@ export const custom = {
     ],
   },
 
-  // c
-
   // Paper 2
   d: {
     layers: [
@@ -461,6 +459,57 @@ export const custom = {
         envelope: { attack: 0, decay: 0.02, sustain: 0, release: 0.006 },
         delay: 0.0018,
         gain: 0.032,
+      },
+    ],
+  },
+
+  glass: {
+    layers: [
+      {
+        source: {
+          type: 'sine',
+          frequency: 2200,
+          fm: { ratio: 2.76, depth: 3600 },
+        },
+        envelope: { decay: 0.04 },
+        gain: 0.21,
+      },
+      {
+        source: { type: 'sine', frequency: 5300 },
+        envelope: { decay: 0.02 },
+        gain: 0.07,
+      },
+    ],
+  },
+
+  impulse: {
+    layers: [
+      {
+        source: { type: 'constant' },
+        filter: { type: 'highpass', frequency: 1200, resonance: 4 },
+        envelope: { decay: 0.006 },
+        gain: 0.8,
+      },
+      {
+        source: { type: 'sine', frequency: 3200 },
+        envelope: { decay: 0.008 },
+        gain: 0.3,
+      },
+    ],
+  },
+
+  l: {
+    layers: [
+      {
+        source: { type: 'constant' },
+        filter: { type: 'highpass', frequency: 1500 },
+        envelope: { decay: 0.005 },
+        gain: 0.6,
+      },
+      {
+        source: { type: 'sine', frequency: 1800 },
+        envelope: { decay: 0.007 },
+        gain: 0.4,
       },
     ],
   },

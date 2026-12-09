@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font: 12px system-ui;
+        display: grid;
+        place-items: center;
+      }
+    </style>
+
+    <style>
+      .sword {
+        --t: 3.2s;
+        width: 64px;
+        height: 64px;
+        display: block;
+        shape-rendering: crispEdges;
+        color: #ddd;
+      }
+
+      .sword rect {
+        fill: currentColor;
+        fill-opacity: 1;
+        animation: var(--motion) var(--t) steps(1, end) infinite;
+      }
+
+      .sword .highlight {
+        fill-opacity: 0.65;
+      }
+
+      @keyframes reveal-00-00 {
+        0% {
+          opacity: 0;
+        }
+        6% {
+          opacity: 1;
+        }
+        66%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-01-01 {
+        0% {
+          opacity: 0;
+        }
+        7% {
+          opacity: 1;
+        }
+        67%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-02-02 {
+        0% {
+          opacity: 0;
+        }
+        9% {
+          opacity: 1;
+        }
+        68%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-03-03 {
+        0% {
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        70%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-04-04 {
+        0% {
+          opacity: 0;
+        }
+        11% {
+          opacity: 1;
+        }
+        71%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-05-05 {
+        0% {
+          opacity: 0;
+        }
+        12% {
+          opacity: 1;
+        }
+        72%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-05-06 {
+        0% {
+          opacity: 0;
+        }
+        12% {
+          opacity: 1;
+        }
+        73%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-06-06 {
+        0% {
+          opacity: 0;
+        }
+        13% {
+          opacity: 1;
+        }
+        73%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-06-07 {
+        0% {
+          opacity: 0;
+        }
+        13% {
+          opacity: 1;
+        }
+        74%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-07-07 {
+        0% {
+          opacity: 0;
+        }
+        15% {
+          opacity: 1;
+        }
+        74%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-07-08 {
+        0% {
+          opacity: 0;
+        }
+        15% {
+          opacity: 1;
+        }
+        75%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-08-08 {
+        0% {
+          opacity: 0;
+        }
+        16% {
+          opacity: 1;
+        }
+        75%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-08-09 {
+        0% {
+          opacity: 0;
+        }
+        16% {
+          opacity: 1;
+        }
+        76%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-09-10 {
+        0% {
+          opacity: 0;
+        }
+        17% {
+          opacity: 1;
+        }
+        78%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-10-10 {
+        0% {
+          opacity: 0;
+        }
+        18% {
+          opacity: 1;
+        }
+        78%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-10-11 {
+        0% {
+          opacity: 0;
+        }
+        18% {
+          opacity: 1;
+        }
+        79%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-11-12 {
+        0% {
+          opacity: 0;
+        }
+        20% {
+          opacity: 1;
+        }
+        80%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-12-13 {
+        0% {
+          opacity: 0;
+        }
+        21% {
+          opacity: 1;
+        }
+        81%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-13-13 {
+        0% {
+          opacity: 0;
+        }
+        22% {
+          opacity: 1;
+        }
+        81%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-13-14 {
+        0% {
+          opacity: 0;
+        }
+        22% {
+          opacity: 1;
+        }
+        82%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-14-14 {
+        0% {
+          opacity: 0;
+        }
+        23% {
+          opacity: 1;
+        }
+        82%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-14-15 {
+        0% {
+          opacity: 0;
+        }
+        23% {
+          opacity: 1;
+        }
+        83%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-15-15 {
+        0% {
+          opacity: 0;
+        }
+        24% {
+          opacity: 1;
+        }
+        83%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-15-16 {
+        0% {
+          opacity: 0;
+        }
+        24% {
+          opacity: 1;
+        }
+        84%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-16-17 {
+        0% {
+          opacity: 0;
+        }
+        26% {
+          opacity: 1;
+        }
+        86%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-17-18 {
+        0% {
+          opacity: 0;
+        }
+        27% {
+          opacity: 1;
+        }
+        87%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-18-18 {
+        0% {
+          opacity: 0;
+        }
+        28% {
+          opacity: 1;
+        }
+        87%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-18-19 {
+        0% {
+          opacity: 0;
+        }
+        28% {
+          opacity: 1;
+        }
+        87%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-19-05 {
+        0% {
+          opacity: 0;
+        }
+        29% {
+          opacity: 1;
+        }
+        88%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes reveal-19-19 {
+        0% {
+          opacity: 0;
+        }
+        29% {
+          opacity: 1;
+        }
+        89%,
+        100% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <svg class="sword" viewBox="0 0 16 16">
+      <rect x="13" y="0" width="1" height="1" style="--motion: reveal-18-19" />
+      <rect x="14" y="0" width="1" height="1" style="--motion: reveal-19-05" />
+      <rect x="15" y="0" width="1" height="1" style="--motion: reveal-19-19" />
+      <rect x="12" y="1" width="1" height="1" style="--motion: reveal-17-18" />
+      <rect
+        x="14"
+        y="1"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-18-18"
+      />
+      <rect x="15" y="1" width="1" height="1" style="--motion: reveal-19-05" />
+      <rect x="11" y="2" width="1" height="1" style="--motion: reveal-16-17" />
+      <rect
+        x="13"
+        y="2"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-17-18"
+      />
+      <rect x="15" y="2" width="1" height="1" style="--motion: reveal-18-19" />
+      <rect x="10" y="3" width="1" height="1" style="--motion: reveal-15-16" />
+      <rect
+        x="12"
+        y="3"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-16-17"
+      />
+      <rect x="14" y="3" width="1" height="1" style="--motion: reveal-17-18" />
+      <rect x="9" y="4" width="1" height="1" style="--motion: reveal-15-15" />
+      <rect
+        x="11"
+        y="4"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-15-16"
+      />
+      <rect x="13" y="4" width="1" height="1" style="--motion: reveal-16-17" />
+      <rect x="8" y="5" width="1" height="1" style="--motion: reveal-14-14" />
+      <rect
+        x="10"
+        y="5"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-14-15"
+      />
+      <rect x="12" y="5" width="1" height="1" style="--motion: reveal-15-16" />
+      <rect x="2" y="6" width="1" height="1" style="--motion: reveal-05-05" />
+      <rect x="3" y="6" width="1" height="1" style="--motion: reveal-11-12" />
+      <rect x="7" y="6" width="1" height="1" style="--motion: reveal-13-13" />
+      <rect
+        x="9"
+        y="6"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-13-14"
+      />
+      <rect x="11" y="6" width="1" height="1" style="--motion: reveal-15-15" />
+      <rect x="2" y="7" width="1" height="1" style="--motion: reveal-09-10" />
+      <rect
+        x="3"
+        y="7"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-04-04"
+      />
+      <rect x="4" y="7" width="1" height="1" style="--motion: reveal-10-11" />
+      <rect x="6" y="7" width="1" height="1" style="--motion: reveal-12-13" />
+      <rect
+        x="8"
+        y="7"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-12-13"
+      />
+      <rect x="10" y="7" width="1" height="1" style="--motion: reveal-14-14" />
+      <rect x="3" y="8" width="1" height="1" style="--motion: reveal-08-09" />
+      <rect
+        x="4"
+        y="8"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-03-03"
+      />
+      <rect x="5" y="8" width="1" height="1" style="--motion: reveal-10-10" />
+      <rect
+        x="7"
+        y="8"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-11-12"
+      />
+      <rect x="9" y="8" width="1" height="1" style="--motion: reveal-13-13" />
+      <rect x="3" y="9" width="1" height="1" style="--motion: reveal-03-03" />
+      <rect
+        x="4"
+        y="9"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-08-08"
+      />
+      <rect
+        x="6"
+        y="9"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-09-10"
+      />
+      <rect x="8" y="9" width="1" height="1" style="--motion: reveal-12-13" />
+      <rect x="4" y="10" width="1" height="1" style="--motion: reveal-02-02" />
+      <rect
+        x="5"
+        y="10"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-07-08"
+      />
+      <rect x="7" y="10" width="1" height="1" style="--motion: reveal-10-10" />
+      <rect x="3" y="11" width="1" height="1" style="--motion: reveal-02-02" />
+      <rect
+        x="4"
+        y="11"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-07-08"
+      />
+      <rect x="5" y="11" width="1" height="1" style="--motion: reveal-02-02" />
+      <rect
+        x="6"
+        y="11"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-08-08"
+      />
+      <rect
+        x="7"
+        y="11"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-03-03"
+      />
+      <rect x="8" y="11" width="1" height="1" style="--motion: reveal-10-11" />
+      <rect x="2" y="12" width="1" height="1" style="--motion: reveal-01-01" />
+      <rect
+        x="3"
+        y="12"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-07-07"
+      />
+      <rect x="4" y="12" width="1" height="1" style="--motion: reveal-02-02" />
+      <rect x="6" y="12" width="1" height="1" style="--motion: reveal-03-03" />
+      <rect x="7" y="12" width="1" height="1" style="--motion: reveal-08-09" />
+      <rect
+        x="8"
+        y="12"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-04-04"
+      />
+      <rect x="9" y="12" width="1" height="1" style="--motion: reveal-11-12" />
+      <rect x="0" y="13" width="1" height="1" style="--motion: reveal-06-06" />
+      <rect x="1" y="13" width="1" height="1" style="--motion: reveal-00-00" />
+      <rect
+        x="2"
+        y="13"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-06-07"
+      />
+      <rect x="3" y="13" width="1" height="1" style="--motion: reveal-01-01" />
+      <rect x="8" y="13" width="1" height="1" style="--motion: reveal-09-10" />
+      <rect x="9" y="13" width="1" height="1" style="--motion: reveal-05-05" />
+      <rect x="0" y="14" width="1" height="1" style="--motion: reveal-00-00" />
+      <rect
+        x="1"
+        y="14"
+        width="1"
+        height="1"
+        class="highlight"
+        style="--motion: reveal-05-06"
+      />
+      <rect x="2" y="14" width="1" height="1" style="--motion: reveal-00-00" />
+      <rect x="0" y="15" width="1" height="1" style="--motion: reveal-05-06" />
+      <rect x="1" y="15" width="1" height="1" style="--motion: reveal-00-00" />
+      <rect x="2" y="15" width="1" height="1" style="--motion: reveal-06-06" />
+    </svg>
+  </body>
+</html>

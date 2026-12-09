@@ -61,7 +61,7 @@ export const primitives = {
     envelope: { attack: 0.012, decay: 0.28, sustain: 0, release: 0.015 },
   },
 
-  j: {
+  g: {
     source: { type: 'noise', color: 'pink' },
     envelope: { attack: 0.05, decay: 0.5, sustain: 0, release: 1.025 },
     gain: 0.25,
@@ -82,5 +82,18 @@ export const primitives = {
   i: {
     source: { type: `sine`, frequency: { start: 520, end: 360 } },
     envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.02 },
+  },
+
+  j: {
+    source: { type: 'sine', frequency: 1760 },
+    envelope: { decay: 0.025, sustain: 1, release: 0.006 },
+    gain: 0.11,
+  },
+
+  h: {
+    source: { type: 'constant' },
+    filter: { type: 'highpass', frequency: 2800, resonance: 30 },
+    envelope: { decay: 0.02 },
+    gain: 0.45,
   },
 } satisfies Record<string, SoundDefinition>;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Cell } from '../../doodles/@shared';
 import { Bento } from '../@shared';
+
+import { Cell } from '#doodles/@shared';
 
 const raw = import.meta.glob('#doodles/web-things/*/index.ts', {
   eager: true,

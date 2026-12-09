@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// @ts-expect-error #imports resolve problem
-import { Presenter } from '#doodles/@shared';
-
 import { Bento } from '../@shared';
+
+import { Presenter } from '#doodles/@shared';
 
 const raw = import.meta.glob('#doodles/ui/*/index.ts', {
   eager: true,
