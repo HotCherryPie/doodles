@@ -482,6 +482,37 @@ export const custom = {
     ],
   },
 
+  tin: {
+    layers: [
+      {
+        source: { type: 'constant' },
+        filter: { type: 'highpass', frequency: 2000, resonance: 8 },
+        envelope: { decay: 0.005 },
+        gain: 0.25,
+      },
+      {
+        source: { type: 'noise', color: 'white' },
+        filter: { type: 'highpass', frequency: 3000 },
+        envelope: { decay: 0.012 },
+        gain: 0.125,
+      },
+      {
+        source: {
+          type: 'sine',
+          frequency: 2350,
+          fm: { ratio: 1.41, depth: 1600 },
+        },
+        envelope: { decay: 0.045 },
+        gain: 0.05,
+      },
+      {
+        source: { type: 'sine', frequency: 5150 },
+        envelope: { decay: 0.025 },
+        gain: 0.025,
+      },
+    ],
+  },
+
   impulse: {
     layers: [
       {

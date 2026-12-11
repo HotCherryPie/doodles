@@ -1,21 +1,21 @@
 <template>
   <div>
-    <div :class="$style.a">Side S</div>
+    <div :class="$style.a">STASH</div>
     <div :class="$style.b">CUT HERE</div>
   </div>
 </template>
 
 <style lang="css" module>
 .a {
-  font-size: 24px;
-  font-family: sans-serif;
+  font-size: 18px;
+  font-weight: 700;
   position: absolute;
   top: 10px;
   left: 10px;
 }
 
 .b {
-  font-size: 10px;
+  font-size: 8px;
   font-family: sans-serif;
   position: absolute;
   top: 10px;

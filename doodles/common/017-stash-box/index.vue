@@ -8,35 +8,39 @@ import Front from './side-front.vue';
 import Left from './side-left.vue';
 import Right from './side-right.vue';
 
-// https://workbox.sh/?v=3
 // https://icons8.com/icons/set/ecommerce--style-color
 // https://icons8.com/icons/set/ecommerce--style-pulsar-line
 // https://www.gwp.co.uk/guides/transit-packaging-symbols/
 
-const holes: 'x' | 'z' = 'x' as 'x' | 'z';
-const color = '#fdfdfd';
-const w = '12rem';
-const h = '6rem';
-const l = '12rem';
+const w = '6rem';
+const h = '4rem';
+const l = '6rem';
+const fill = '#ffedd0';
+const cutout = ['40px', '16px', '8px'] as const;
 </script>
 
 <template>
-  <Cell w="8" h="8">
-    <Carton :holes :color :w :h :l :class="$style.box">
+  <Cell w="4" h="4">
+    <Carton :w :h :l :class="$style.box">
       <template #front>
-        <Front />
+        <Carton.Face :fill>
+          <Front />
+        </Carton.Face>
       </template>
-
       <template #back>
-        <Back />
+        <Carton.Face :fill>
+          <Back />
+        </Carton.Face>
       </template>
-
       <template #left>
-        <Left />
+        <Carton.Face :fill :cutout>
+          <Left />
+        </Carton.Face>
       </template>
-
       <template #right>
-        <Right />
+        <Carton.Face :fill :cutout>
+          <Right />
+        </Carton.Face>
       </template>
     </Carton>
   </Cell>
@@ -44,7 +48,8 @@ const l = '12rem';
 
 <style module>
 .box {
-  pointer-events: none;
   transform: rotateX(-30deg) rotateY(-45deg);
+  font-family: Tactic Round;
+  user-select: none;
 }
 </style>

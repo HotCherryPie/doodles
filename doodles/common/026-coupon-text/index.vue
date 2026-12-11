@@ -14,8 +14,7 @@ import { Cell } from '../../@shared';
 .it {
   color: crimson;
   font-weight: 900;
-  letter-spacing: 0.025ch;
-  font-family: 'Anja Eliane';
+  font-family: 'Allo [round]';
   font-size: 2rem;
   filter: drop-shadow(0 0.0625em 0.0625em rgba(0, 0, 0, 0.05))
     drop-shadow(0 0.125em 0.5em rgba(0, 0, 0, 0.1));

@@ -1,24 +1,21 @@
 <template>
-  <div :class="$style.a">Side E</div>
-  <div :class="$style.barcode">Barcode</div>
+  <div :class="$style.barcode">BCode1</div>
 </template>
 
 <style lang="css" module>
 .a {
-  font-size: 24px;
-  font-family: sans-serif;
+  font-size: 14px;
   position: absolute;
   top: 10px;
   left: 10px;
 }
 
 .barcode {
-  font-display: block;
+  text-box: trim-both cap alphabetic;
   font-family: 'Libre Barcode 128';
-  font-size: 32px;
-
+  font-size: 16px;
   position: absolute;
-  bottom: 10px;
-  right: 10px;
+  bottom: 5px;
+  right: 5px;
 }
 </style>
