@@ -68,10 +68,10 @@ const stringToHashRange = (from: string, max: number) =>
   transition-duration: var(--dur);
   /* isolation: isolate; */
 
-  --bg: oklch(100% 0.1 var(--c));
-  --fg: oklch(50% 0.4 var(--c));
-  --ring-a: oklch(40% 0.2 var(--c) / 0.75);
-  --ring-b: oklch(90% 0.2 var(--c));
+  --bg: oklch(100% 0.1 var(--c from global));
+  --fg: oklch(50% 0.4 var(--c from global));
+  --ring-a: oklch(40% 0.2 var(--c from global) / 0.75);
+  --ring-b: oklch(90% 0.2 var(--c from global));
 
   display: inline;
   border-radius: 0.25em;

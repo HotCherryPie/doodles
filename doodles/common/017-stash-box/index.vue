@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { Carton } from '#bits/carton';
+
 import Back from './side-back.vue';
 import Front from './side-front.vue';
 import Left from './side-left.vue';
 import Right from './side-right.vue';
-
-import { Carton } from '#bits/carton';
 
 // https://icons8.com/icons/set/ecommerce--style-color
 // https://icons8.com/icons/set/ecommerce--style-pulsar-line
@@ -13,7 +13,7 @@ import { Carton } from '#bits/carton';
 const w = '6rem';
 const h = '4rem';
 const l = '6rem';
-const fill = '#ffedd0';
+const fill = '#fff5e6';
 const cutout = ['40px', '16px', '8px'] as const;
 </script>
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Presenter } from '#doodles/@shared';
 
-// eslint-disable-next-line import/order
 import { Bento } from '../@shared';
 
 const raw = import.meta.glob('#doodles/minecraft/*/index.ts', {

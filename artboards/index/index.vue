@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Bento } from '../@shared';
-
 import { Presenter } from '#doodles/@shared';
+
+import { Bento } from '../@shared';
 
 const raw = import.meta.glob('#doodles/common/*/index.ts', {
   eager: true,
