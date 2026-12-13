@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { Presenter } from '#doodles/@shared';
+import { Bento, Presenter } from '../@shared';
 
-import { Bento } from '../@shared';
-
-const raw = import.meta.glob('#doodles/web-things/*/index.ts', {
+const doodles = import.meta.glob('#doodles/web-things/*/index.ts', {
   eager: true,
-}) as Record<string, { default: Doodle }>;
-
-const doodles = Object.values(raw).map((it) => it.default);
+  import: 'default',
+}) as Record<string, Doodle>;
 </script>
 
 <template>
-  <Bento :class="$style.root" scale="2rem" gap="0.5rem" rulers="outline">
+  <Bento :class="$style.root" scale="2rem" gap="0rem" rulers="outline">
     <template v-for="(doodle, i) in Object.values(doodles)" :key="i.toString()">
       <Presenter v-slot="{ Wrapper, style }" :doodle>
         <figure :style>

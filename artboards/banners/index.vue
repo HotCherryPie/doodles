@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { Presenter } from '#doodles/@shared';
+import { Bento, Presenter } from '../@shared';
 
-import { Bento } from '../@shared';
-
-const raw = import.meta.glob('#doodles/banners/*/index.ts', {
+const doodles = import.meta.glob('#doodles/banners/*/index.ts', {
   eager: true,
-}) as Record<string, { default: Doodle }>;
-
-const doodles = Object.values(raw).map((it) => it.default);
+  import: 'default',
+}) as Record<string, Doodle>;
 </script>
 
 <template>
