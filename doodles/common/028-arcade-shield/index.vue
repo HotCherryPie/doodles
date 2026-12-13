@@ -1,28 +1,24 @@
 <script setup lang="ts">
-import { Cell } from '../../@shared';
-
 // const colors = ['#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff'];
 // const colors = ['#B2054C', '#D10056', '#FFB900', '#007DCC'];
 const colors = ['#01aad3', '#ffd90d', '#fe9310', '#fa3411', '#f9226b'];
 </script>
 
 <template>
-  <Cell w="3" h="2">
-    <div :class="$style.it">
-      <div
-        v-for="(color, i) of colors"
-        :key="i"
-        :class="$style.c"
-        :style="{
-          backgroundColor: color,
-          height: `${0.2 * 1.3 ** i}em`,
-        }"
-      />
+  <div :class="$style.it">
+    <div
+      v-for="(color, i) of colors"
+      :key="i"
+      :class="$style.c"
+      :style="{
+        backgroundColor: color,
+        height: `${0.2 * 1.3 ** i}em`,
+      }"
+    />
 
-      <div :class="$style.text">ARCADE</div>
-      <div :class="$style.overlay" />
-    </div>
-  </Cell>
+    <div :class="$style.text">ARCADE</div>
+    <div :class="$style.overlay" />
+  </div>
 </template>
 
 <style module>

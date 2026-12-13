@@ -1,11 +1,5 @@
-<script setup lang="ts">
-import { Cell } from '../../@shared';
-</script>
-
 <template>
-  <Cell w="3" h="2" cover>
-    <div :class="$style.it" />
-  </Cell>
+  <div :class="$style.it" />
 </template>
 
 <style module>

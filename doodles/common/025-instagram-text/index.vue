@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { TextSticker } from '#bits/text-sticker';
 
-import { Cell } from '../../@shared';
-
 const text = 'Follow your own star';
 const bg = 'image(#fff)';
 const fg =
@@ -10,9 +8,7 @@ const fg =
 </script>
 
 <template>
-  <Cell w="5" h="3">
-    <TextSticker :text :bg :fg :class="$style.it" />
-  </Cell>
+  <TextSticker :text :bg :fg :class="$style.it" />
 </template>
 
 <style module>

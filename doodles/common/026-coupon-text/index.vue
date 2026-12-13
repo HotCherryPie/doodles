@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { CouponText } from '#bits/coupon-text';
-
-import { Cell } from '../../@shared';
 </script>
 
 <template>
-  <Cell w="4" h="2">
-    <CouponText :class="$style.it" leading="HOT" trailing="SALE" />
-  </Cell>
+  <CouponText :class="$style.it" leading="HOT" trailing="SALE" />
 </template>
 
 <style module>

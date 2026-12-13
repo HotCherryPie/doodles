@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Cell } from '../../@shared';
-
 const text =
   'If we’re both going crazy, then we’ll go crazy together, right?'.toLocaleUpperCase(
     'en',
@@ -8,9 +6,7 @@ const text =
 </script>
 
 <template>
-  <Cell w="3" h="5">
-    <div :class="$style.it">{{ text }}</div>
-  </Cell>
+  <div :class="$style.it">{{ text }}</div>
 </template>
 
 <style module>

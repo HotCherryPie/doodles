@@ -1,9 +1,5 @@
-<script setup lang="ts">
-import { Cell } from '../../@shared';
-</script>
-
 <template>
-  <Cell w="7" h="4" :class="$style.cell">
+  <div :class="$style.root">
     <div>
       <div :class="$style.it">
         <div :class="$style.barA" />
@@ -32,16 +28,17 @@ import { Cell } from '../../@shared';
 
       <div :class="$style.append"></div>
     </div>
-  </Cell>
+  </div>
 </template>
 
 <style module>
-.cell {
+.root {
   --color: #bf8f16;
   --surface-a: hsl(from var(--color) h 100 20 / 0.1);
   --radius: 1.5em;
   --corner-shape: superellipse(2);
 
+  display: contents;
   font-size: 0.8rem;
   font-family: 'Montserrat';
 }

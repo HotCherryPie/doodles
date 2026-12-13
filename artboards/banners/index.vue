@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import { Bento } from '../@shared';
 
+import { Presenter } from '#doodles/@shared';
+
 const raw = import.meta.glob('#doodles/banners/*/index.ts', {
   eager: true,
 }) as Record<string, { default: Doodle }>;
 
 const doodles = Object.values(raw).map((it) => it.default);
-
-const scale = '2rem';
-const gap = '0.5rem';
 </script>
 
 <template>
-  <Bento :class="$style.root" :gap :scale rulers="outline">
-    <template v-for="it in Object.values(doodles)" :key="it.name">
-      <component :is="it.source" />
+  <Bento :class="$style.root" scale="2rem" gap="0.5rem" rulers="outline">
+    <template v-for="(doodle, i) in Object.values(doodles)" :key="i.toString()">
+      <Presenter :doodle />
     </template>
   </Bento>
 </template>

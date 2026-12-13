@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import { Cell } from '../../@shared';
-
 const text = ref('Sweet');
 
 function handleTextChange(event: InputEvent) {
@@ -21,7 +19,7 @@ function handleTextChange(event: InputEvent) {
 </script>
 
 <template>
-  <Cell w="7" h="3" :class="$style.root">
+  <div :class="$style.root">
     <div :class="$style.it">
       <div :class="[$style.t, $style.f]">{{ text }}</div>
       <div :class="[$style.t, $style.e]">{{ text }}</div>
@@ -40,7 +38,7 @@ function handleTextChange(event: InputEvent) {
         {{ text }}
       </div>
     </div>
-  </Cell>
+  </div>
 </template>
 
 <style module>
@@ -131,6 +129,8 @@ function handleTextChange(event: InputEvent) {
 }
 
 .root {
+  display: grid;
+  place-items: center;
   background-size: 19rem;
   background-position: center;
   background-image: url('data:image/svg+xml, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800">\

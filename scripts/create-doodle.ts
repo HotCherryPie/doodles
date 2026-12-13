@@ -98,6 +98,7 @@ function getIndexTsFileText(kind: DoodleKind, name: string) {
     export default {
       source,
       name: '${name}',
+      size: [1, 1],
     } satisfies Doodle;
 
   `;
@@ -110,10 +111,12 @@ function getDoodleFileText(kind: DoodleKind) {
       <html lang="en-001">
         <head>
           <style>
+            html {
+              font: 20px system-ui;
+            }
             body {
               margin: 0;
               min-height: 100vh;
-              font: 12px system-ui;
               display: grid;
               place-items: center;
             }
@@ -130,13 +133,11 @@ function getDoodleFileText(kind: DoodleKind) {
 
   return dedent`
     <script setup lang="ts">
-    import { Cell } from '../../@shared';
+    // Hi
     </script>
 
     <template>
-      <Cell>
-        <div></div>
-      </Cell>
+      <div></div>
     </template>
 
     <style module>

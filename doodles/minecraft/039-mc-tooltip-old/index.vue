@@ -2,8 +2,6 @@
 import { onClickOutside } from '@vueuse/core';
 import { ref, useTemplateRef } from 'vue';
 
-import { Cell } from '../../@shared/index.ts';
-
 import Card from './card.vue';
 import Preview from './preview.vue';
 
@@ -22,10 +20,7 @@ onClickOutside(
 </script>
 
 <template>
-  <Cell
-    w="2"
-    h="2"
-    cover
+  <div
     :class="[$style.it, expanded && $style.expanded]"
     @click="expanded = true"
   >
@@ -47,7 +42,7 @@ onClickOutside(
 
     <div :class="$style.previewAnchorRest" />
     <Preview :expanded :class="$style.preview" />
-  </Cell>
+  </div>
 </template>
 
 <style lang="css" module>

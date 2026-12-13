@@ -1,33 +1,26 @@
 <script setup lang="ts">
 import { Bento } from '../@shared';
 
-import { Cell } from '#doodles/@shared';
+import { Presenter } from '#doodles/@shared';
 
 const raw = import.meta.glob('#doodles/web-things/*/index.ts', {
   eager: true,
 }) as Record<string, { default: Doodle }>;
 
 const doodles = Object.values(raw).map((it) => it.default);
-
-const scale = '2rem';
-const gap = '0rem';
 </script>
 
 <template>
-  <Bento :class="$style.root" :gap :scale rulers="outline">
-    <Cell
-      v-for="it in doodles"
-      :key="it.name"
-      :w="it.size?.[0] ?? 1"
-      :h="it.size?.[1] ?? 1"
-      cover
-    >
-      <figure>
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <figcaption v-html="it.name" />
-        <iframe :src="it.source.toString()" loading="lazy" />
-      </figure>
-    </Cell>
+  <Bento :class="$style.root" scale="2rem" gap="0.5rem" rulers="outline">
+    <template v-for="(doodle, i) in Object.values(doodles)" :key="i.toString()">
+      <Presenter v-slot="{ Wrapper, style }" :doodle>
+        <figure :style>
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <figcaption v-html="doodle.name" />
+          <component :is="Wrapper" />
+        </figure>
+      </Presenter>
+    </template>
   </Bento>
 </template>
 
@@ -49,10 +42,11 @@ const gap = '0rem';
     font-family: 'Allo', system-ui, sans-serif;
     color: #0008;
     padding: 1px 2px;
-    border-bottom: 1px solid #eee;
-    text-align: center;
     height: calc-size(auto, round(up, size, 20px));
+
+    border-bottom: 1px solid #eee;
     align-content: center;
+    text-align: center;
   }
 
   iframe {

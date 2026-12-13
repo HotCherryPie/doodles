@@ -1,16 +1,10 @@
-<script setup lang="ts">
-import { Cell } from '../../@shared';
-</script>
-
 <template>
-  <Cell w="2" h="2" subgrid>
-    <div :class="$style.it1" style="grid-area: 1 / 1 / 1 / -1">
-      &lcub;<span>CORE</span>&rcub;
-    </div>
-    <div :class="$style.it2" style="grid-area: 2 / 1 / 2 / -1">
-      &lsqb;<span>CORE</span>&rsqb;
-    </div>
-  </Cell>
+  <div :class="$style.it1" style="grid-area: 1 / 1 / 1 / -1">
+    &lcub;<span>CORE</span>&rcub;
+  </div>
+  <div :class="$style.it2" style="grid-area: 2 / 1 / 2 / -1">
+    &lsqb;<span>CORE</span>&rsqb;
+  </div>
 </template>
 
 <style module>

@@ -1,21 +1,12 @@
-<script setup lang="ts">
-import { Cell } from '../../@shared';
-</script>
-
 <template>
-  <!--
-    contain:layout/paint prevents mix-blend-mode to work
-    correctly (because it creates stacking context).
-  -->
-  <Cell w="12" h="3" style="contain: size">
-    <div :class="$style.textureA" />
-    <div :class="$style.textureB" />
+  <div :class="$style.backdrop" />
+  <div :class="$style.textureA" />
+  <div :class="$style.textureB" />
 
-    <div :class="$style.it">
-      <div :class="$style.backdrop"></div>
-      <div :class="$style.text">clown pussy fun and juicy</div>
-    </div>
-  </Cell>
+  <div :class="$style.it">
+    <div :class="$style.fill" />
+    <div :class="$style.text">clown pussy fun and juicy</div>
+  </div>
 </template>
 
 <style module>
@@ -29,7 +20,16 @@ import { Cell } from '../../@shared';
   }
 }
 
+/* Required because `isolation:isolate` prevents
+    mix-blend-mode to work with content outside of the doodle.
+ */
 .backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: #fff;
+}
+
+.fill {
   width: 100%;
   height: 100%;
   background-image: linear-gradient(90deg, #24f4ff, #ff47ff, #ff0);

@@ -1,11 +1,5 @@
-<script setup lang="ts">
-import { Cell } from '../../@shared';
-</script>
-
 <template>
-  <Cell>
-    <div :class="$style.it">HDR</div>
-  </Cell>
+  <div :class="$style.it">HDR</div>
 </template>
 
 <style module>

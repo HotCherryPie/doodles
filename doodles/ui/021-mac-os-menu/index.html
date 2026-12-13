@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <style>
+      html {
+        font: 20px system-ui;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        user-select: none;
+      }
+
+      li {
+        list-style: none;
+      }
+    </style>
+
+    <style>
+      @font-face {
+        font-family: 'SF Pro Apple Logo';
+        src: url(data:application/octet-stream;base64,d09GMgABAAAAAAOIABIAAAAAB0wAAAMgAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGyAcNj9IVkFSLz9NVkFSgQAGYD9TVEFUgQwnLABQL0YKgUCBUQsGADAaATYCJAMIBCAFg14HIBsdBsiuDuKxU5OK6Jg3KxudOPjFvQiqtbBn7z6MqIhYEdio2Ehgh6gAy6PK++B+7W37h4ieN1Rk33SHWCh4yIRGSJRAI1EJnf7AgnRXgYol4JloxfQXp/JbwHKe/HnAJllEtq8FnK5Ba1G5gqWet1iwhro2UMEzOG9O0EGF/swCZdRThwwbMb+ODDkUi0Ab1UU7KU9VC659E/ElPjcQX3kibMR7/wgEqAbaACBQTqASigAEAUop6LZB+A4gQgiYadPqcwdAy6/dulQRgGwq6BZmdxg+MAi+jPSYkCNDSMpQnpqSZf/l+d5IgXQ8CcaGq8VsV2klTVaClsGTlucx/K+IS0r+XwX8h8cIyCsVPtCIJCSl5KhGQjd0y0KhknWwZm1wQ9YjW5aogmxAf+pkJhsxpdTTbJwkEVvRuIQMykL74DjfidnTfdoDJIVb6fTwcs9/XnvW7cxmd5WS2PM+TKCTHFAPQPCv6DYKuUYgl9fJWvc7ShLw8JVJNUSFc9ehENRziWh5B8kJ3PZfEK1iDdQr108DJPQoEgaD+QByQOpQ9fbx9evpZx69emXv69ePq595Ne3VqzLfvCkzbJvx5kN4+7ZsD9nJoTXzRkVU49w58scD778dedbeVwOrPddYlrt7UNtstH1ossmc2+y/XJ7+rZQ1H+o5uXnSvVzqGKubqhvoW6yfrG+esYKe5dGjw5Ln8+seXTW3bSe8GAnXr8R4lD6sTg12ZL8nSvd3daWTewa/t6vS3+ACEEigTvhsgECw8/vqK3Mq9vtdKisFvjUu+QM/On+c4Kj4uzCuRI5MAsFXNEtpIUwuQeiWVIqFhVNgB0Ey2Ki59K6q/mQiLw2kZCiHSQXlMIPpvB0LGqmiS6ijty5aqrAOsZUcK6emzrcY0/riOlm2Tq8fx96AG+XYj1vFveA+TXxOH5/7Nqc18m2qSWHLfI5VnCLFdMK3ifMFNA5bWKsWjQ7OgaujdDavAR5+iUvQnDlhClujucFt4TQKlbBFc05QzRB91L75GuOwuHxcIMCdC8+stke2cybGrpxwxXUiBnOH0VL/H9gKAA==);
+        font-weight: 400 500;
+        font-stretch: 100%;
+        unicode-range: U+F8FF;
+      }
+
+      nav {
+        --items: 6;
+        --gap: 0.75rem;
+
+        font-family: 'SF Pro Apple Logo', system-ui, sans-serif;
+        background-color: #fff;
+
+        max-width: fit-content;
+        min-width: fit-content;
+
+        padding: 0.1rem;
+        border: 1px solid #eee;
+        border-radius: 0.6rem;
+
+        display: grid;
+        grid-auto-flow: column;
+        /* grid-template-columns: [gap] var(--gap) repeat(4, [col] max-content [gap] var(--gap)); */
+        grid-template-columns: var(--gap) repeat(
+            var(--items),
+            max-content var(--gap)
+          );
+
+        > li {
+          text-box: trim-both cap alphabetic;
+          font-size: 0.85em;
+          padding: 0.5em calc(var(--gap) + 0.25em);
+          border-radius: 0.5em;
+
+          grid-row: 1 / 1;
+          /* grid-column: gap sibling-index() / col calc(sibling-index() + 1); */
+          grid-column: calc(sibling-index() * 2 - 1) /
+            calc(sibling-index() * 2 + 2);
+
+          &:hover {
+            background-color: #0001;
+          }
+
+          &:focus-visible {
+            outline: 0.25em solid #0074e5c9;
+          }
+        }
+
+        > li:first-child div {
+          scale: 1.25;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav focusgroup="menubar nomemory">
+      <li tabindex="1">
+        <div>&#xF8FF;</div>
+      </li>
+      <li tabindex="1">
+        <div>File</div>
+      </li>
+      <li tabindex="1">
+        <div>Edit</div>
+      </li>
+      <li tabindex="1">
+        <div>View</div>
+      </li>
+      <li tabindex="1">
+        <div>Window</div>
+      </li>
+      <li tabindex="1">
+        <div>Help</div>
+      </li>
+    </nav>
+  </body>
+</html>

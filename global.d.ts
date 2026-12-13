@@ -7,7 +7,13 @@ declare global {
   export interface Doodle {
     source: string | Component;
     name: string;
-    size?: [width: number, height: number];
+
+    align?: 'stretch' | 'center';
+    position?: readonly [x: number, y: number];
+    size?: readonly [width: number, height: number];
+    subgrid?: true;
+    zIndex?: number;
+    onClick?: 'remount';
   }
 
   /* Based on

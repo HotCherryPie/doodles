@@ -3,8 +3,6 @@ import { ref } from 'vue';
 
 import { ToggleMenu } from '#bits/toggle-menu';
 
-import { Cell } from '../../@shared';
-
 const items = [
   'Item 1',
   '?!',
@@ -18,9 +16,7 @@ const value = ref<(typeof items)[number]>('Toggle Menu');
 </script>
 
 <template>
-  <Cell w="5" h="1">
-    <ToggleMenu v-model="value" :class="$style.it" :items />
-  </Cell>
+  <ToggleMenu v-model="value" :class="$style.it" :items />
 </template>
 
 <style module>

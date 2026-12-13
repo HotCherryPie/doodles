@@ -1,28 +1,24 @@
 <script setup lang="ts">
 import { PanHeart } from '#bits/pan-heart';
-
-import { Cell } from '../../@shared';
 </script>
 
 <template>
-  <Cell x="1" y="1" w="6" h="3">
-    <div :class="$style.it">
-      <h1 :class="$style.heading">Doodles</h1>
-      <div style="display: flex; align-items: center">
-        <span :class="$style.subheading">
-          <span :class="$style.by">by</span>
-          <span :class="$style.author"> Artem </span>
-        </span>
-        <PanHeart :class="$style.heart" />
-      </div>
+  <div :class="$style.it">
+    <h1 :class="$style.heading">Doodles</h1>
+    <div style="display: flex; align-items: center">
+      <span :class="$style.subheading">
+        <span :class="$style.by">by</span>
+        <span :class="$style.author"> Artem </span>
+      </span>
+      <PanHeart :class="$style.heart" />
     </div>
+  </div>
 
-    <div :class="$style.bg">
-      <div />
-      <div />
-      <div />
-    </div>
-  </Cell>
+  <div :class="$style.bg">
+    <div />
+    <div />
+    <div />
+  </div>
 </template>
 
 <style lang="css" module>

@@ -8,13 +8,10 @@ const raw = import.meta.glob('#doodles/ui/*/index.ts', {
 }) as Record<string, { default: Doodle }>;
 
 const doodles = Object.values(raw).map((it) => it.default);
-
-const scale = '2rem';
-const gap = '0.5rem';
 </script>
 
 <template>
-  <Bento :class="$style.root" :gap :scale>
+  <Bento scale="2rem" gap="0.5rem" :class="$style.root">
     <template v-for="doodle in Object.values(doodles)" :key="doodle.name">
       <Presenter :doodle />
     </template>

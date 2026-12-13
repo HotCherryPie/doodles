@@ -1,35 +1,31 @@
 <script setup lang="ts">
-import { Cell } from '../../@shared';
-
 import Badge from './badge.vue';
 import GlossyText from './glossy-text.vue';
 import ShinyText from './shiny-text.vue';
 </script>
 
 <template>
-  <Cell w="7" h="4" cover>
-    <div :class="$style.card">
-      <div :class="$style.overhead">WELCOME</div>
+  <div :class="$style.card">
+    <div :class="$style.overhead">WELCOME</div>
 
-      <GlossyText :class="$style.heading" style="margin-block: -0.2em 0em">
-        <span :class="$style.lv">&lsqb;</span>
-        <span :class="$style.l">BONUS</span>
-        <span :class="$style.lv">&rsqb;</span>
-      </GlossyText>
+    <GlossyText :class="$style.heading" style="margin-block: -0.2em 0em">
+      <span :class="$style.lv">&lsqb;</span>
+      <span :class="$style.l">BONUS</span>
+      <span :class="$style.lv">&rsqb;</span>
+    </GlossyText>
 
-      <ShinyText
-        :class="$style.subheading"
-        style="margin-block: -0.4em 0em"
-        highlight="#000fff"
-      >
-        555 FREE SPINS
-      </ShinyText>
+    <ShinyText
+      :class="$style.subheading"
+      style="margin-block: -0.4em 0em"
+      highlight="#000fff"
+    >
+      555 FREE SPINS
+    </ShinyText>
 
-      <Badge :class="$style.badge" style="margin-block: 0.5em 0em">
-        Claim now
-      </Badge>
-    </div>
-  </Cell>
+    <Badge :class="$style.badge" style="margin-block: 0.5em 0em">
+      Claim now
+    </Badge>
+  </div>
 </template>
 
 <style module>

@@ -1,19 +1,13 @@
-<script setup lang="ts">
-import { Cell } from '../../@shared';
-</script>
-
 <template>
-  <Cell w="4" h="2" subgrid>
-    <div :class="[$style.it, $style.a]">
-      <div :class="$style.bg" />
-      <div :class="$style.text">ULTIMATE</div>
-    </div>
+  <div :class="[$style.it, $style.a]">
+    <div :class="$style.bg" />
+    <div :class="$style.text">ULTIMATE</div>
+  </div>
 
-    <div :class="[$style.it, $style.b]">
-      <div :class="$style.bg" />
-      <div :class="$style.text">ELITE</div>
-    </div>
-  </Cell>
+  <div :class="[$style.it, $style.b]">
+    <div :class="$style.bg" />
+    <div :class="$style.text">ELITE</div>
+  </div>
 </template>
 
 <style module>

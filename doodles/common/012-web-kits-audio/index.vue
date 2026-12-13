@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Cell } from '../../@shared';
-
 import { packs } from './sounds';
 
 const stringToHashRange = (from: string, max: number) =>
@@ -11,36 +9,34 @@ const stringToHashRange = (from: string, max: number) =>
 </script>
 
 <template>
-  <Cell :w="4" :h="6" cover>
-    <div :class="$style.root">
-      <template v-for="(pack, name) of packs" :key="name">
-        <div
-          :class="$style.group"
-          focusgroup="tablist nomemory"
-          :style="{ '--c': stringToHashRange(name, 360) }"
+  <div :class="$style.root">
+    <template v-for="(pack, name) of packs" :key="name">
+      <div
+        :class="$style.group"
+        focusgroup="tablist nomemory"
+        :style="{ '--c': stringToHashRange(name, 360) }"
+      >
+        <button
+          v-for="(sound, i) of pack"
+          :key="i"
+          :title="i"
+          type="button"
+          data-silent
+          :class="$style.btn"
+          @click="sound()"
         >
-          <button
-            v-for="(sound, i) of pack"
-            :key="i"
-            :title="i"
-            type="button"
-            data-silent
-            :class="$style.btn"
-            @click="sound()"
-          >
-            <svg viewBox="0 0 24 24">
-              <path
-                fill="oklch(from currentColor l c h / 0.1)"
-                stroke="oklch(from currentColor l c h / 0.75)"
-                stroke-width="1"
-                d="M19.27 13.52c.99-.77.99-2.27 0-3.04-3-2.32-6.35-4.14-9.92-5.41l-.65-.23a2.07 2.07 0 0 0-2.74 1.69c-.47 3.6-.47 7.34 0 10.94a2.07 2.07 0 0 0 2.74 1.7l.65-.24a36 36 0 0 0 9.92-5.41"
-              />
-            </svg>
-          </button>
-        </div>
-      </template>
-    </div>
-  </Cell>
+          <svg viewBox="0 0 24 24">
+            <path
+              fill="oklch(from currentColor l c h / 0.1)"
+              stroke="oklch(from currentColor l c h / 0.75)"
+              stroke-width="1"
+              d="M19.27 13.52c.99-.77.99-2.27 0-3.04-3-2.32-6.35-4.14-9.92-5.41l-.65-.23a2.07 2.07 0 0 0-2.74 1.69c-.47 3.6-.47 7.34 0 10.94a2.07 2.07 0 0 0 2.74 1.7l.65-.24a36 36 0 0 0 9.92-5.41"
+            />
+          </svg>
+        </button>
+      </div>
+    </template>
+  </div>
 </template>
 
 <style lang="css" module>

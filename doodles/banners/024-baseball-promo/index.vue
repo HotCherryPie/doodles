@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Cell } from '../../@shared';
-
 import chicagoCubsLogo from './assets/chicago-cubs.svg?url';
 import texasRangersLogo from './assets/texas-rangers.svg?url';
 
@@ -15,38 +13,36 @@ const tournament = {
 </script>
 
 <template>
-  <Cell w="9" h="2" refreshable>
-    <div :class="$style.card">
-      <div :class="$style.highlight" />
-      <div :class="$style.glow" />
+  <div :class="$style.card">
+    <div :class="$style.highlight" />
+    <div :class="$style.glow" />
 
-      <div :class="$style.info">
-        <img alt="" src="./assets/baseball-a.png" :class="$style.art" />
-        <!-- <img alt="" src="./assets/mlb-national-league.svg" /> -->
+    <div :class="$style.info">
+      <img alt="" src="./assets/baseball-a.png" :class="$style.art" />
+      <!-- <img alt="" src="./assets/mlb-national-league.svg" /> -->
 
-        <div :class="$style.tournament">
-          <div :class="$style.country">{{ tournament.country }}</div>
-          <div :class="$style.dot" />
-          <div :class="$style.name">{{ tournament.name }}</div>
-        </div>
-
-        <div :class="$style.teams">
-          <div
-            v-for="team in tournament.teams"
-            :key="team.name"
-            :class="$style.team"
-          >
-            {{ team.name }}
-          </div>
-        </div>
+      <div :class="$style.tournament">
+        <div :class="$style.country">{{ tournament.country }}</div>
+        <div :class="$style.dot" />
+        <div :class="$style.name">{{ tournament.name }}</div>
       </div>
 
-      <time :class="$style.when" datetime="2026-08-23">
-        <div>AUG 23</div>
-        <div>21:30</div>
-      </time>
+      <div :class="$style.teams">
+        <div
+          v-for="team in tournament.teams"
+          :key="team.name"
+          :class="$style.team"
+        >
+          {{ team.name }}
+        </div>
+      </div>
     </div>
-  </Cell>
+
+    <time :class="$style.when" datetime="2026-08-23">
+      <div>AUG 23</div>
+      <div>21:30</div>
+    </time>
+  </div>
 </template>
 
 <style module>

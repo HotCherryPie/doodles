@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { Box } from '#bits/box';
-
-import { Cell } from '../../@shared';
 </script>
 
 <template>
-  <Cell
-    w="4"
-    h="3"
+  <div
     style="
       display: flex;
       flex-direction: column;
@@ -38,7 +34,7 @@ import { Cell } from '../../@shared';
         <div :class="$style.front"><div>WEEKEND</div></div>
       </template>
     </Box>
-  </Cell>
+  </div>
 </template>
 
 <style module>

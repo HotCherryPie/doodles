@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Cell } from '../../@shared';
-
 // const colors = ['#B2054C', '#D10056', '#FFB900', '#007DCC'];
 // const colors = ['#8B1E2D', '#E63946', '#F4D35E', '#457B9D'];
 const colors = ['#25a737', '#f4bb14', '#ee6e1a', '#e4191e', '#2291d0'];
@@ -25,9 +23,7 @@ const fill = `linear-gradient(-22.5deg${stops})`;
 </script>
 
 <template>
-  <Cell w="1" h="2">
-    <div :class="$style.it" />
-  </Cell>
+  <div :class="$style.it" />
 </template>
 
 <style module>
