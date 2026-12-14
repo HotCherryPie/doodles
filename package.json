@@ -23,6 +23,9 @@
       "onFail": "error"
     }
   },
+  "workspaces": [
+    "plugins/*"
+  ],
   "scripts": {
     "dev": "vite ./app",
     "dev+host": "vite ./app --host",
