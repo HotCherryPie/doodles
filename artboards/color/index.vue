@@ -48,7 +48,7 @@ const doodles = import.meta.glob('#doodles/color/*/index.ts', {
   }
 
   code {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: monospace;
   }
 
   em {

@@ -8,9 +8,15 @@ const doodles = import.meta.glob('#doodles/fx/*/index.ts', {
 </script>
 
 <template>
-  <Bento :class="$style.root" scale="2rem" gap="0.5rem">
+  <Bento :class="$style.root" scale="2rem" gap="0rem" rulers="outline">
     <template v-for="doodle in Object.values(doodles)" :key="doodle.name">
-      <Presenter :doodle />
+      <Presenter v-slot="{ Wrapper, style }" :doodle>
+        <figure :style>
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <figcaption v-html="doodle.name" />
+          <component :is="Wrapper" />
+        </figure>
+      </Presenter>
     </template>
   </Bento>
 </template>
@@ -22,5 +28,35 @@ const doodles = import.meta.glob('#doodles/fx/*/index.ts', {
   margin: 1rem;
   justify-self: center;
   user-select: none;
+
+  figure {
+    display: flex;
+    flex-direction: column;
+  }
+
+  figcaption {
+    font-size: 0.6rem;
+    font-family: 'Allo', system-ui, sans-serif;
+    color: #0008;
+    padding: 1px 2px;
+    height: calc-size(auto, round(up, size, 20px));
+
+    border-bottom: 1px solid #eee;
+    align-content: center;
+    text-align: center;
+  }
+
+  iframe {
+    contain: size;
+    flex: 1;
+  }
+
+  code {
+    font-family: monospace;
+  }
+
+  em {
+    color: deeppink;
+  }
 }
 </style>
