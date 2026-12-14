@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number reels — HTML-in-Canvas</title>
+<style>
+  :root {
+    color-scheme: light;
+    --reel-width: 80px;
+    --reel-height: 160px;
+    --item-height: 50px;
+    --paper: #f7f4eb;
+    font-family: system-ui, sans-serif;
+    background: #e8e6e1;
+    color: #332e28;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 24px;
+    overscroll-behavior: none;
+  }
+  .reels { display: flex; gap: 8px; }
+  .reel {
+    position: relative;
+    isolation: isolate;
+    inline-size: var(--reel-width);
+    block-size: var(--reel-height);
+    overflow: clip;
+  }
+  canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    touch-action: pan-y;
+  }
+  .reel::before, .reel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    clip-path: var(--reel-clip, none);
+  }
+  .reel::before { z-index: 1; background: var(--shadow, none); }
+  .reel::after {
+    z-index: 2;
+    background: var(--highlight, none);
+    mix-blend-mode: plus-lighter;
+  }
+  .scrollport {
+    inline-size: var(--reel-width);
+    block-size: var(--source-height, 250px);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    scroll-snap-type: y mandatory;
+    overflow-anchor: none;
+    touch-action: pan-y;
+    background: var(--paper);
+    user-select: none;
+  }
+  .numbers { margin: 0; padding: 0; list-style: none; }
+  .numbers li {
+    inline-size: 100%;
+    block-size: var(--item-height);
+    display: grid;
+    place-items: center;
+    scroll-snap-align: center;
+    background: var(--paper);
+    border-block-end: 1px solid #d9d4c9;
+    font-size: 30px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .controls { inline-size: 256px; display: grid; gap: 8px; font-size: 13px; }
+  .control-heading { display: flex; justify-content: space-between; }
+  output { font-variant-numeric: tabular-nums; }
+  input[type=range] { inline-size: 100%; margin: 0; accent-color: #625748; }
+</style>
+<script type="importmap">{"imports":{}}</script>
+</head>
+<body>
+<div class="reels"></div>
+<div class="controls">
+  <div class="control-heading"><span>Perspective</span><output id="distance">∞</output></div>
+  <input id="perspective" type="range" min="0" max="100" step="1" value="0">
+</div>
+<template id="reel-template">
+  <div class="reel">
+    <canvas content="drawable" width="80" height="160">
+      <div class="scrollport" drawable><ol class="numbers"></ol></div>
+    </canvas>
+  </div>
+</template>
+<script type="module">
+  const ITEM_HEIGHT = 50;
+  const NUMBER_COUNT = 10;
+  const CIRCUMFERENCE = ITEM_HEIGHT * NUMBER_COUNT;
+  // Exactly ten numbers per physical revolution, at every perspective.
+  const RADIUS = CIRCUMFERENCE / (2 * Math.PI);
+  const COPIES = 21;
+  const MIDDLE = Math.floor(COPIES / 2);
+  const slider = document.querySelector('#perspective');
+  const distance = document.querySelector('#distance');
+  const container = document.querySelector('.reels');
+  const template = document.querySelector('#reel-template');
+  const mod = (x, n) => ((x % n) + n) % n;
+  const perspective = () => slider.valueAsNumber / 100;
+  const endAngle = k => Math.acos(k / (1 + k));
+  const depth = (theta, k) => 1 + 2 * k * Math.sin(theta / 2) ** 2;
+  const sourceHeight = k => 2 * RADIUS * endAngle(k);
+  // Project the visible arc into [-1,1] with a fixed canvas height.
+  const project = (theta, k) => Math.sqrt(1 + 2 * k) * Math.sin(theta) / depth(theta, k);
+
+  const vertexSource = `#version 300 es
+    out vec2 vUV;
+    void main() {
+      vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+      vUV = vec2(p.x, 1.0 - p.y);
+      gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+
+  const fragmentSource = `#version 300 es
+    precision highp float;
+    uniform sampler2D uHTML;
+    uniform float uPerspective; // k = R/D; exactly zero at infinity.
+    uniform float uEndAngle;
+    uniform float uArcScale; // true visible arc / actual HTML layout height
+    in vec2 vUV;
+    out vec4 fragColor;
+    const int MAX_TAPS = 32;
+
+    float depth(float theta) {
+      float h = sin(theta * 0.5);
+      return 1.0 + 2.0 * uPerspective * h * h;
+    }
+
+    // Invert the pinhole projection of a full front-facing cylinder.
+    // The top and bottom use the same signed inverse, not separate effects.
+    float angleAt(float y) {
+      float k = uPerspective;
+      float q = clamp(2.0 * y - 1.0, -1.0, 1.0) * inversesqrt(1.0 + 2.0*k);
+      float qk = q*k;
+      float theta = asin(clamp(q*(1.0+k)*inversesqrt(1.0+qk*qk), -1.0, 1.0)) - atan(qk);
+      return clamp(theta, -uEndAngle, uEndAngle);
+    }
+
+    float projectedSlope(float theta) {
+      float d = depth(theta);
+      return max(0.0, ((1.0+uPerspective)*cos(theta)-uPerspective)/(d*d));
+    }
+
+    vec4 samplePaper(float theta, float pixelWidth) {
+      float d = depth(theta);
+      float x = 0.5 + (vUV.x-0.5)*d;
+      float y = 0.5 + theta / (2.0*uEndAngle) * uArcScale;
+      float halfFootprint = max(0.5*pixelWidth*d, 1e-8);
+      float coverage = clamp((0.5-abs(x-0.5)+halfFootprint)/(2.0*halfFootprint),0.0,1.0);
+      vec4 color = textureLod(uHTML, vec2(clamp(x,0.0,1.0), clamp(y,0.0,1.0)),0.0);
+      color.a *= coverage;
+      return vec4(color.rgb * color.a, color.a);
+    }
+
+    void main() {
+      float pixelWidth = fwidth(vUV.x);
+      float halfPixel = 0.5 * fwidth(vUV.y);
+      float a = angleAt(max(0.0, vUV.y-halfPixel));
+      float b = angleAt(min(1.0, vUV.y+halfPixel));
+      float span = (b-a)/(2.0*uEndAngle)*uArcScale*float(textureSize(uHTML,0).y);
+      vec4 result;
+      if (span <= 1.5) {
+        result = samplePaper(angleAt(vUV.y),pixelWidth);
+      } else {
+        int taps = clamp(int(ceil(span)),2,MAX_TAPS);
+        vec4 sum = vec4(0.0);
+        float totalWeight = 0.0;
+        for (int i=0; i<MAX_TAPS; i++) {
+          if (i>=taps) break;
+          float theta = mix(a,b,(float(i)+0.5)/float(taps));
+          float weight = projectedSlope(theta);
+          sum += samplePaper(theta,pixelWidth)*weight;
+          totalWeight += weight;
+        }
+        result = sum/max(totalWeight,1e-8);
+      }
+      fragColor = vec4(result.rgb/max(result.a,1e-8),result.a);
+    }`;
+
+  // Cylindrical normal-based illumination, projected into CSS gradients.
+  // A directional key above the reel, frontal fill and a satin highlight.
+  // The CSS compositing is an approximation of linear-light shading.
+  const lighting = Object.freeze({ keyAngle: -34*Math.PI/180, key: .37,
+    fill: .55, ambient: .08, specular: .16, shininess: 30 });
+  const positiveCos = a => Math.max(0, Math.cos(a));
+  function irradiance(theta, k) {
+    const viewAngle = -Math.atan2(k*Math.sin(theta),depth(theta,k));
+    return lighting.ambient + lighting.fill*positiveCos(theta)
+      + lighting.key*positiveCos(theta-lighting.keyAngle)
+      + lighting.specular*positiveCos(theta-(lighting.keyAngle+viewAngle)/2)**lighting.shininess;
+  }
+  const centerLight = irradiance(0,0);
+  const linearToSRGB = x => x <= .0031308 ? 12.92*x : 1.055*x**(1/2.4)-.055;
+  function lightingStyles(k) {
+    const a = endAngle(k);
+    const shadows = [], highlights = [], left = [], right = [];
+    for (let i=0; i<=128; i++) {
+      const theta = a*(2*i/128-1);
+      const p = `${(100*Math.max(0,Math.min(1,.5+.5*project(theta,k)))).toFixed(6)}%`;
+      const w = 50/depth(theta,k);
+      const gain = linearToSRGB(irradiance(theta,k)/centerLight);
+      shadows.push(`rgb(0 0 0 / ${Math.min(1,Math.max(0,1-gain)).toFixed(6)}) ${p}`);
+      highlights.push(`rgb(255 255 255 / ${Math.min(1,Math.max(0,gain-1)).toFixed(6)}) ${p}`);
+      left.push(`${(50-w).toFixed(6)}% ${p}`);
+      right.push(`${(50+w).toFixed(6)}% ${p}`);
+    }
+    return {
+      shadow: `linear-gradient(to bottom, ${shadows.join(', ')})`,
+      highlight: `linear-gradient(to bottom, ${highlights.join(', ')})`,
+      clip: k===0 ? 'none' : `polygon(${[...left,...right.reverse()].join(', ')})`
+    };
+  }
+
+  function compile(gl,type,source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) {
+      const message = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(message);
+    }
+    return shader;
+  }
+
+  class Reel {
+    #k = 0;
+    #texWidth = 0;
+    #texHeight = 0;
+    #retry = 0;
+    #retryFrame = 0;
+    #lastLight = NaN;
+    #ready = false;
+
+    constructor(index) {
+      this.index = index;
+      this.root = template.content.firstElementChild.cloneNode(true);
+      this.canvas = this.root.querySelector('canvas');
+      this.scrollport = this.root.querySelector('.scrollport');
+      const list = this.root.querySelector('ol');
+      // Repeated HTML bands supply a long native scrolling range. Rebase
+      // only after scrolling stops, by exact whole-revolution increments.
+      list.replaceChildren(...Array.from({length: COPIES*NUMBER_COUNT},(_,i)=>{
+        const li = document.createElement('li');
+        li.textContent = String(i%NUMBER_COUNT+1);
+        return li;
+      }));
+      container.append(this.root);
+      this.root.style.setProperty('--source-height',`${sourceHeight(0)}px`);
+      this.scrollport.scrollTop = MIDDLE*CIRCUMFERENCE+ITEM_HEIGHT/2-this.scrollport.clientHeight/2;
+    }
+
+    start() {
+      const canvas = this.canvas;
+      if (typeof canvas.getElementImageDefaultSize !== 'function' ||
+          typeof canvas.requestPaint !== 'function' ||
+          typeof canvas.updateElementGeometry !== 'function' ||
+          typeof WebGL2RenderingContext.prototype.texElementSubImage2D !== 'function') {
+        throw new Error('Current HTML-in-Canvas API required (Chrome 157+).');
+      }
+      const gl = this.gl = canvas.getContext('webgl2', {
+        alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true
+      });
+      if (!gl) throw new Error('WebGL2 context creation failed');
+      const vs=compile(gl,gl.VERTEX_SHADER,vertexSource);
+      const fs=compile(gl,gl.FRAGMENT_SHADER,fragmentSource);
+      const program=this.program=gl.createProgram();
+      gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
+      gl.deleteShader(vs); gl.deleteShader(fs);
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+      this.vao=gl.createVertexArray();
+      this.texture=gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,this.texture);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+      gl.useProgram(program);
+      gl.uniform1i(gl.getUniformLocation(program,'uHTML'),0);
+      this.uPerspective=gl.getUniformLocation(program,'uPerspective');
+      this.uEndAngle=gl.getUniformLocation(program,'uEndAngle');
+      this.uArcScale=gl.getUniformLocation(program,'uArcScale');
+      canvas.onpaint=()=>this.#paint();
+      canvas.addEventListener('webglcontextlost',e=>console.error(`Reel ${this.index}: context lost`,e));
+      this.scrollport.addEventListener('scroll',()=>this.#requestPaint(),{passive:true});
+      this.scrollport.addEventListener('scrollend',()=>this.#rebase());
+      this.#ready=true;
+      const resize=(width,height)=>{
+        if (!width || !height) return;
+        if (canvas.width!==width || canvas.height!==height) {
+          canvas.width=width; canvas.height=height;
+        }
+        this.#requestPaint();
+      };
+      this.observer=new ResizeObserver(([entry])=>{
+        try {
+          const [{inlineSize,blockSize}]=entry.devicePixelContentBoxSize;
+          resize(inlineSize,blockSize);
+        } catch(error) { console.error(error); }
+      });
+      this.observer.observe(canvas,{box:'device-pixel-content-box'});
+      resize(Math.round(canvas.clientWidth*devicePixelRatio),Math.round(canvas.clientHeight*devicePixelRatio));
+      requestAnimationFrame(()=>{
+        this.scrollport.scrollTop=MIDDLE*CIRCUMFERENCE+ITEM_HEIGHT/2-this.scrollport.clientHeight/2;
+        this.#requestPaint();
+      });
+    }
+
+    #requestPaint() {
+      if (!this.#ready) return;
+      try { this.canvas.requestPaint(); }
+      catch(error) { console.error(`Reel ${this.index}: requestPaint`,error); }
+    }
+
+    #rebase() {
+      const sc=this.scrollport;
+      const center=sc.scrollTop+sc.clientHeight/2;
+      const band=Math.floor(center/CIRCUMFERENCE);
+      if (band===MIDDLE) return;
+      // Same value, same fractional phase, different repeated HTML band.
+      sc.scrollTop += (MIDDLE-band)*CIRCUMFERENCE;
+      this.#requestPaint();
+    }
+
+    setPerspective(k) {
+      const sc=this.scrollport;
+      const center=sc.scrollTop+sc.clientHeight/2;
+      this.#k=k;
+      this.root.style.setProperty('--source-height',`${sourceHeight(k)}px`);
+      // Changing the source viewport must not change the selected number.
+      sc.scrollTop=center-sc.clientHeight/2;
+      this.#retry=0;
+      this.#requestPaint();
+    }
+
+    #paint() {
+      const {canvas,gl,scrollport:sc}=this;
+      let width,height;
+      try {
+        const size=canvas.getElementImageDefaultSize(sc);
+        width=Math.ceil(size.width); height=Math.ceil(size.height);
+        if (!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0) {
+          throw new Error(`Invalid drawable size: ${size.width} × ${size.height}`);
+        }
+      } catch(error) {
+        if (this.#retry===0||this.#retry===120) console.error(`Reel ${this.index}: drawable size`,error);
+        if (this.#retry++<120&&!this.#retryFrame) this.#retryFrame=requestAnimationFrame(()=>{
+          this.#retryFrame=0; this.#requestPaint();
+        });
+        return;
+      }
+      try {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D,this.texture);
+        if (width!==this.#texWidth||height!==this.#texHeight) {
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+          this.#texWidth=width; this.#texHeight=height;
+        }
+        gl.texElementSubImage2D(gl.TEXTURE_2D,0,0,0,sc);
+        let error=gl.getError();
+        if (error!==gl.NO_ERROR) throw new Error(`Texture upload: WebGL 0x${error.toString(16)}`);
+        const k=this.#k;
+        const layoutHeight=parseFloat(getComputedStyle(sc).blockSize);
+        gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+        gl.useProgram(this.program); gl.bindVertexArray(this.vao);
+        gl.uniform1f(this.uPerspective,k);
+        gl.uniform1f(this.uEndAngle,endAngle(k));
+        gl.uniform1f(this.uArcScale,sourceHeight(k)/layoutHeight);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        error=gl.getError();
+        if (error!==gl.NO_ERROR) throw new Error(`Shader draw: WebGL 0x${error.toString(16)}`);
+        // The exact nonlinear hit-test transform cannot be expressed by one
+        // DOMMatrix; an affine fit maps the reel's entire scroll target to
+        // its visible canvas. There are no individually clickable numbers.
+        const transform=new DOMMatrix().scale(canvas.clientWidth/sc.offsetWidth,canvas.clientHeight/layoutHeight);
+        canvas.updateElementGeometry(sc,{canvasTransform:transform});
+        if (this.#lastLight!==k) {
+          const css=lightingStyles(k);
+          this.root.style.setProperty('--shadow',css.shadow);
+          this.root.style.setProperty('--highlight',css.highlight);
+          this.root.style.setProperty('--reel-clip',css.clip);
+          this.#lastLight=k;
+        }
+        this.#retry=0;
+        if (this.#retryFrame) cancelAnimationFrame(this.#retryFrame);
+        this.#retryFrame=0;
+      } catch(error) { console.error(`Reel ${this.index}: render failed`,error); }
+    }
+  }
+
+  const reels=Array.from({length:3},(_,i)=>new Reel(i+1));
+  for (const reel of reels) {
+    try { reel.start(); } catch(error) { console.error(`Reel ${reel.index}:`,error); }
+  }
+  slider.addEventListener('input',()=>{
+    const k=perspective();
+    distance.value=k===0?'∞':`${(1/k).toFixed(2)} R`;
+    for (const reel of reels) reel.setPerspective(k);
+  });
+</script>
+</body>
+</html>

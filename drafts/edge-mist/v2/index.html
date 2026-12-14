@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shape-aware energy glow · WebGPU</title>
+  <!--
+    Glimm palette coefficients and glow profile adapted from glimm, MIT.
+    Copyright © Noman Ijaz. https://www.npmjs.com/package/glimm
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+    Energy-noise adaptation: glow shader test 2, remonvv, Shadertoy 4dSfDK.
+    https://www.shadertoy.com/view/4dSfDK (user-supplied HAR).
+  -->
+  <style>
+    body { font-family: system-ui, sans-serif; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stage { width: min(780px, 100%); margin-block: 24px; }
+    canvas { display: block; width: 100%; height: 280px; }
+    #block { box-sizing: border-box; width: 100%; background: white; color: #222; overflow: hidden; }
+    #block[data-shape="rounded"] { border-radius: 32px; }
+    #block[data-shape="clipped"] { clip-path: polygon(0 0, 75% 0, 75% 12%, 100% 12%, 100% 100%, 20% 100%, 20% 88%, 0 88%); }
+    #block[data-shape="masked"] { border-radius: 24px; mask-image: radial-gradient(circle at 78% 50%, transparent 0 23px, black 24px); }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <h1>Energy glow</h1>
+  <div class="controls">
+    <button type="button" id="grow">Grow</button>
+    <button type="button" id="retract">Retract</button>
+    <label>Palette
+      <select id="palette">
+        <option value="spectrum">Spectrum</option>
+        <option value="prism">Prism</option>
+        <option value="berry">Berry</option>
+        <option value="lagoon">Lagoon</option>
+        <option value="citrus">Citrus</option>
+        <option value="azure">Azure</option>
+        <option value="ember">Ember</option>
+      </select>
+    </label>
+    <label>Distance <input id="distance" type="range" min="30" max="200" step="1" value="30"> <output id="distance-value">30</output> px</label>
+    <label>Wave speed <input id="speed" type="range" min="0" max="3" step="0.1" value="1"> <output id="speed-value">1.0</output>×</label>
+    <label>Falloff <input id="falloff" type="range" min="0.25" max="4" step="0.05" value="1"> <output id="falloff-value">1.00</output>×</label>
+    <label>Smoothing <input id="smoothing" type="range" min="0" max="20" step="1" value="4"> <output id="smoothing-value">4</output> px</label>
+    <label>Energy <input id="energy" type="range" min="0" max="2" step="0.05" value="1"> <output id="energy-value">1.00</output>×</label>
+    <label>Heat distortion <input id="heat" type="range" min="0" max="12" step="0.25" value="5"> <output id="heat-value">5.00</output> px</label>
+    <label>Shape
+      <select id="shape">
+        <option value="rectangle">Rectangle</option>
+        <option value="rounded" selected>Rounded</option>
+        <option value="clipped">Clipped</option>
+        <option value="masked">Masked (hole)</option>
+      </select>
+    </label>
+  </div>
+  <div class="stage">
+    <canvas id="glow" content="drawable">
+      <div id="block" drawable data-shape="rounded">
+        <table>
+          <thead><tr><th>Account</th><th>Region</th><th>Deal size</th><th>Stage</th></tr></thead>
+          <tbody>
+            <tr><td>Northwind Labs</td><td>EMEA</td><td>$184,000</td><td>Negotiation</td></tr>
+            <tr><td>Halcyon Health</td><td>NA</td><td>$162,500</td><td>Proposal</td></tr>
+            <tr><td>Brightline Freight</td><td>NA</td><td>$148,000</td><td>Won</td></tr>
+            <tr><td>Kestrel Bank</td><td>APAC</td><td>$131,200</td><td>Negotiation</td></tr>
+            <tr><td>Morrow &amp; Finch</td><td>EMEA</td><td>$118,750</td><td>Discovery</td></tr>
+            <tr><td>Atlas Robotics</td><td>NA</td><td>$104,000</td><td>Proposal</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </canvas>
+  </div>
+  <script type="module">
+    import vertexSource from './fullscreen.wgsl' with { type: 'text' };
+    import glowSource from './glow.wgsl' with { type: 'text' };
+    import distanceSource from './distance.wgsl' with { type: 'text' };
+
+    const PALETTES = {
+      spectrum: {"a": [0.74, 0.72, 0.76], "b": [0.5, 0.52, 0.48], "c": [1, 1, 1], "d": [0.92, 0.25, 0.58]},
+      prism: {"a": [0.36845928, 0.488124771, 0.90386922], "b": [0.385492651, 0.270283825, 0.080162431], "c": [0.5, 0.5, 0.5], "d": [0.494217846, 0.069453592, 0.776817805]},
+      berry: {"a": [0.899361034, 0.181493593, 0.607379312], "b": [0.093007252, 0.054702804, 0.227427067], "c": [0.5, 0.5, 0.5], "d": [0.935486238, 0.280993929, 0.512284906]},
+      lagoon: {"a": [0.049566058, 0.659882221, 0.679562107], "b": [0.066862647, 0.142199492, 0.329338948], "c": [0.5, 0.5, 0.5], "d": [0.30502285, 0.611277736, 0.880901532]},
+      citrus: {"a": [0.606934155, 0.660244535, 0.245618649], "b": [0.460066729, 0.156284789, 0.283303933], "c": [0.5, 0.5, 0.5], "d": [0.641719489, 0.861271092, 0.208100438]},
+      azure: {"a": [0.209091519, 0.547339738, 0.934544293], "b": [0.232518186, 0.178038915, 0.066382801], "c": [0.5, 0.5, 0.5], "d": [0.400683375, 0.004680656, 0.692724867]},
+      ember: {"a": [1, 0.4900078, 0.151710931], "b": [0, 0.255745816, 0.153941212], "c": [0.5, 0.5, 0.5], "d": [0, 0.963208749, 0.452718869]}
+    };
+    const $ = id => document.getElementById(id);
+    const clamp = x => Math.max(0, Math.min(1, x));
+    const smoothstep = x => x * x * (3 - 2 * x);
+    const GROW_MS = 500;
+    const RETRACT_MS = 400;
+
+    try {
+      const canvas = $('glow');
+      const block = $('block');
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) throw new Error('WebGPU adapter unavailable');
+      const device = await adapter.requestDevice();
+      if (typeof device.queue.drawElementImageToTexture !== 'function' ||
+          typeof canvas.requestPaint !== 'function' || typeof canvas.updateElementGeometry !== 'function') {
+        throw new Error('HTML-in-Canvas unavailable; enable chrome://flags/#canvas-draw-element');
+      }
+      const context = canvas.getContext('webgpu');
+      if (!context) throw new Error('WebGPU canvas unavailable');
+      const format = navigator.gpu.getPreferredCanvasFormat();
+      const vertex = device.createShaderModule({ code: vertexSource });
+      const fragment = device.createShaderModule({ code: glowSource });
+      const distanceModule = device.createShaderModule({ code: distanceSource });
+      for (const module of [vertex, fragment, distanceModule]) {
+        const { messages } = await module.getCompilationInfo();
+        const errors = messages.filter(m => m.type === 'error');
+        if (errors.length) throw new Error(errors.map(m => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+      }
+      const pipeline = await device.createRenderPipelineAsync({
+        layout: 'auto',
+        vertex: { module: vertex, entryPoint: 'vsMain' },
+        fragment: { module: fragment, entryPoint: 'fsMain', targets: [{ format }] },
+        primitive: { topology: 'triangle-list' },
+      });
+      const compute = Object.fromEntries(await Promise.all(
+        ['init', 'jump', 'resolve', 'blur'].map(async entryPoint => [entryPoint,
+          await device.createComputePipelineAsync({ layout: 'auto', compute: { module: distanceModule, entryPoint } })
+        ])
+      ));
+      const uniforms = device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      context.configure({ device, format, alphaMode: 'premultiplied', colorSpace: 'srgb' });
+
+      const data = new Float32Array(32);
+      let textures;
+      let bindGroup;
+      let rasterDirty = true;
+      let blurDirty = true;
+      let frame = 0;
+      let failed = false;
+      let level = 0;
+      let target = 0;
+      let transition = null;
+      let waveSpeed = $('speed').valueAsNumber;
+      let waveTime = 0;
+      let waveTimestamp = performance.now();
+      let geometry;
+
+      function fail(error) {
+        failed = true;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        console.error('Energy glow:', error);
+      }
+      device.addEventListener('uncapturederror', event => fail(event.error));
+      device.lost.then(info => fail(info.message));
+
+      function updateGeometry() {
+        const { width, height } = block.getBoundingClientRect();
+        if (!width || !height) { geometry = null; return; }
+        const cssHeight = `${height}px`;
+        if (canvas.style.height !== cssHeight) canvas.style.height = cssHeight;
+        const dpr = Math.min(devicePixelRatio, 2);
+        const w = Math.max(1, Math.round(width * dpr));
+        const h = Math.max(1, Math.round(height * dpr));
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+        const next = [w, h, width, height, width / 2, height / 2, width / 2, height / 2];
+        if (!geometry || next.some((v, i) => v !== geometry[i])) rasterDirty = true;
+        geometry = next;
+      }
+
+      function allocateTextures() {
+        if (textures?.content.width === canvas.width && textures.content.height === canvas.height) return;
+        if (textures) for (const texture of Object.values(textures)) texture.destroy();
+        const size = [canvas.width, canvas.height];
+        const fieldUsage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING;
+        const make = (format, usage = fieldUsage) => device.createTexture({ size, format, usage });
+        textures = {
+          content: make('rgba8unorm', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT),
+          a: make('rg32sint'), b: make('rg32sint'),
+          raw: make('r32float'), temp: make('r32float'), smooth: make('r32float'),
+        };
+        bindGroup = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
+          { binding: 0, resource: { buffer: uniforms } },
+          ...['content', 'raw', 'smooth'].map((key, i) => ({ binding: i + 1, resource: textures[key].createView() })),
+        ] });
+        rasterDirty = blurDirty = true;
+      }
+
+      function dispatch(encoder, name, bindings, values, scratch) {
+        const p = compute[name];
+        const entries = bindings.map(([binding, texture]) => ({ binding, resource: texture.createView() }));
+        if (values) {
+          const buffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM, mappedAtCreation: true });
+          new Float32Array(buffer.getMappedRange()).set(values);
+          buffer.unmap();
+          scratch.push(buffer);
+          entries.push({ binding: 5, resource: { buffer } });
+        }
+        const pass = encoder.beginComputePass();
+        pass.setPipeline(p);
+        pass.setBindGroup(0, device.createBindGroup({ layout: p.getBindGroupLayout(0), entries }));
+        pass.dispatchWorkgroups(Math.ceil(canvas.width / 8), Math.ceil(canvas.height / 8));
+        pass.end();
+      }
+
+      function buildDistance(encoder, scratch) {
+        const { content, a, b, raw } = textures;
+        const sx = geometry[2] / canvas.width;
+        const sy = geometry[3] / canvas.height;
+        dispatch(encoder, 'init', [[0, content], [2, a]], null, scratch);
+        let input = a, output = b;
+        const jump = step => {
+          dispatch(encoder, 'jump', [[1, input], [2, output]], [sx, sy, step, 0], scratch);
+          [input, output] = [output, input];
+        };
+        for (let step = 2 ** Math.max(0, Math.ceil(Math.log2(Math.max(canvas.width, canvas.height))) - 1);
+          step >= 1; step /= 2) jump(step);
+        jump(1);
+        dispatch(encoder, 'resolve', [[0, content], [1, input], [3, raw]], [sx, sy, 0, 0], scratch);
+      }
+
+      function blurDistance(encoder, scratch) {
+        const { raw, temp, smooth } = textures;
+        const sigma = $('smoothing').valueAsNumber;
+        const sx = geometry[2] / canvas.width;
+        const sy = geometry[3] / canvas.height;
+        dispatch(encoder, 'blur', [[4, raw], [3, temp]], [sx, sy, sigma / sx, 0], scratch);
+        dispatch(encoder, 'blur', [[4, temp], [3, smooth]], [sx, sy, sigma / sy, 1], scratch);
+      }
+
+      function sampleLevel(now) {
+        if (!transition) return level;
+        const t = clamp((now - transition.start) / transition.duration);
+        level = transition.from + (target - transition.from) * smoothstep(t);
+        if (t === 1) { level = target; transition = null; }
+        return level;
+      }
+      function advanceWave(now) {
+        if (now <= waveTimestamp) return;
+        waveTime += (now - waveTimestamp) * waveSpeed / 1000;
+        waveTimestamp = now;
+      }
+
+      function draw(event) {
+        if (failed) return;
+        try {
+          const now = performance.now();
+          sampleLevel(now);
+          advanceWave(now);
+          if (!geometry) { if (transition || level > 0) schedule(); return; }
+          if (event.changedElements.includes(block)) rasterDirty = true;
+          allocateTextures();
+          const encoder = device.createCommandEncoder();
+          const scratch = [];
+          if (rasterDirty) {
+            device.queue.drawElementImageToTexture({ source: block }, {
+              texture: textures.content, size: { width: canvas.width, height: canvas.height },
+              premultipliedAlpha: true,
+            });
+            canvas.updateElementGeometry(block, { canvasTransform: new DOMMatrix() });
+            buildDistance(encoder, scratch);
+            rasterDirty = false;
+            blurDirty = true;
+          }
+          if (blurDirty) {
+            blurDistance(encoder, scratch);
+            blurDirty = false;
+          }
+          data.set(geometry, 0);
+          data.set([$('distance').valueAsNumber, level, waveTime, $('falloff').valueAsNumber], 8);
+          const palette = PALETTES[$('palette').value];
+          for (const [i, key] of ['a', 'b', 'c', 'd'].entries()) data.set([...palette[key], 0], 12 + i * 4);
+          data.set([$('smoothing').valueAsNumber, $('energy').valueAsNumber, $('heat').valueAsNumber, 0], 28);
+          device.queue.writeBuffer(uniforms, 0, data);
+          const pass = encoder.beginRenderPass({ colorAttachments: [{
+            view: context.getCurrentTexture().createView(),
+            clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store',
+          }] });
+          pass.setPipeline(pipeline);
+          pass.setBindGroup(0, bindGroup);
+          pass.draw(3);
+          pass.end();
+          device.queue.submit([encoder.finish()]);
+          for (const buffer of scratch) buffer.destroy();
+          if (transition || (level > 0 && waveSpeed > 0)) schedule();
+        } catch (error) { fail(error); }
+      }
+
+      function schedule() {
+        if (!failed && !frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (!failed) canvas.requestPaint();
+        });
+      }
+      function setTarget(next) {
+        if (failed || next === target) return;
+        const now = performance.now();
+        sampleLevel(now);
+        if (next === 1 && level === 0) {
+          waveTime = 0;
+          waveTimestamp = now;
+        }
+        target = next;
+        const remaining = Math.abs(target - level);
+        transition = remaining > 0 ? { from: level, start: now,
+          duration: remaining * (next ? GROW_MS : RETRACT_MS) } : null;
+        schedule();
+      }
+
+      $('grow').addEventListener('click', () => setTarget(1));
+      $('retract').addEventListener('click', () => setTarget(0));
+      for (const [id, digits] of [['distance', 0], ['falloff', 2], ['energy', 2], ['heat', 2]]) {
+        $(id).addEventListener('input', () => {
+          $(`${id}-value`).value = $(id).valueAsNumber.toFixed(digits);
+          schedule();
+        });
+      }
+      $('speed').addEventListener('input', () => {
+        advanceWave(performance.now());
+        waveSpeed = $('speed').valueAsNumber;
+        $('speed-value').value = waveSpeed.toFixed(1);
+        schedule();
+      });
+      $('palette').addEventListener('change', schedule);
+      $('smoothing').addEventListener('input', () => {
+        $('smoothing-value').value = $('smoothing').value;
+        blurDirty = true;
+        schedule();
+      });
+      $('shape').addEventListener('change', () => {
+        block.dataset.shape = $('shape').value;
+        rasterDirty = true;
+        schedule();
+      });
+      canvas.addEventListener('paint', draw);
+      const resize = () => {
+        if (failed) return;
+        try { updateGeometry(); schedule(); } catch (error) { fail(error); }
+      };
+      new ResizeObserver(resize).observe(block);
+      window.addEventListener('resize', resize);
+      resize();
+    } catch (error) { console.error('Energy glow:', error); }
+  </script>
+</body>
+</html>

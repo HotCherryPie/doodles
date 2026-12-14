@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Number reels — shared camera</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --reel-width: 80px;
+        --reel-height: 160px;
+        --item-height: 50px;
+        --paper: #f7f4eb;
+        font-family: system-ui, sans-serif;
+        background: #e8e6e1;
+        color: #332e28;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 24px;
+        overscroll-behavior: none;
+      }
+      .reels {
+        position: relative;
+        isolation: isolate;
+        inline-size: 256px;
+        block-size: var(--reel-height);
+      }
+      canvas {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        touch-action: pan-y;
+      }
+      .reel-light {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .reel-light::before,
+      .reel-light::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        clip-path: var(--reel-clip);
+      }
+      .reel-light::before {
+        background: var(--shadow, none);
+      }
+      .reel-light::after {
+        background: var(--highlight, none);
+        mix-blend-mode: plus-lighter;
+      }
+      .scrollport {
+        inline-size: var(--reel-width);
+        block-size: var(--source-height, 250px);
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        scroll-snap-type: y mandatory;
+        overflow-anchor: none;
+        touch-action: pan-y;
+        background: var(--paper);
+        user-select: none;
+      }
+      .numbers {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .numbers li {
+        inline-size: 100%;
+        block-size: var(--item-height);
+        display: grid;
+        place-items: center;
+        scroll-snap-align: center;
+        background: var(--paper);
+        border-block-end: 1px solid #d9d4c9;
+        font-size: 30px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+      .controls {
+        inline-size: 256px;
+        display: grid;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .control-heading {
+        display: flex;
+        justify-content: space-between;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+      input[type='range'] {
+        inline-size: 100%;
+        margin: 0;
+        accent-color: #625748;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": {} }
+    </script>
+  </head>
+  <body>
+    <div class="reels">
+      <canvas content="drawable" width="256" height="160"></canvas>
+    </div>
+    <div class="controls">
+      <div class="control-heading"><span>Perspective</span><output id="distance">∞</output></div>
+      <input id="perspective" type="range" min="0" max="100" step="1" value="0" />
+    </div>
+    <template id="reel-template">
+      <div class="scrollport" drawable><ol class="numbers"></ol></div>
+    </template>
+    <script type="module">
+      const REEL_WIDTH = 80;
+      const REEL_GAP = 8;
+      const VIEW_WIDTH = 3 * REEL_WIDTH + 2 * REEL_GAP;
+      const VIEW_HEIGHT = 160;
+      const ITEM_HEIGHT = 50;
+      const NUMBER_COUNT = 10;
+      const CIRCUMFERENCE = ITEM_HEIGHT * NUMBER_COUNT;
+      // Exactly ten numbers per physical revolution, at every perspective.
+      const RADIUS = CIRCUMFERENCE / (2 * Math.PI);
+      const COPIES = 21;
+      const MIDDLE = Math.floor(COPIES / 2);
+      const slider = document.querySelector('#perspective');
+      const distance = document.querySelector('#distance');
+      const container = document.querySelector('.reels');
+      const template = document.querySelector('#reel-template');
+      const canvas = container.querySelector('canvas');
+      const mod = (x, n) => ((x % n) + n) % n;
+      const perspective = () => slider.valueAsNumber / 100;
+      const endAngle = k => Math.acos(k / (1 + k));
+      const depth = (theta, k) => 1 + 2 * k * Math.sin(theta / 2) ** 2;
+      const sourceHeight = k => 2 * RADIUS * endAngle(k);
+      // One camera at X=0, on the middle reel's horizontal centerline.
+      // All coordinates are in CSS pixels, with unit magnification at the front plane.
+      const centerX = i => (i - 1) * (REEL_WIDTH + REEL_GAP);
+      const halfHeight = k => RADIUS / Math.sqrt(1 + 2 * k);
+      const projectY = (theta, k) => (RADIUS * Math.sin(theta)) / depth(theta, k);
+
+      const vertexSource = `#version 300 es
+    out vec2 vUV;
+    void main() {
+      vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+      vUV = vec2(p.x, 1.0 - p.y);
+      gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+
+      const fragmentSource = `#version 300 es
+    precision highp float;
+    uniform sampler2D uHTML;
+    uniform float uPerspective; // k = R/D; exactly zero at infinity.
+    uniform float uEndAngle;
+    uniform float uReelCenter; // reel axis X in shared camera coordinates (CSS px)
+    uniform vec2 uViewSize;
+    uniform float uRadius;
+    uniform float uReelWidth;
+    uniform float uArcScale; // true visible arc / actual HTML layout height
+    in vec2 vUV;
+    out vec4 fragColor;
+    const int MAX_TAPS = 32;
+
+    float depth(float theta) {
+      float h = sin(theta * 0.5);
+      return 1.0 + 2.0 * uPerspective * h * h;
+    }
+
+    // Invert the pinhole projection of a full front-facing cylinder.
+    // The top and bottom use the same signed inverse, not separate effects.
+    float angleAt(float y) {
+      float k = uPerspective;
+      float q = clamp((y-0.5)*uViewSize.y/uRadius, -inversesqrt(1.0+2.0*k), inversesqrt(1.0+2.0*k));
+      float qk = q*k;
+      float theta = asin(clamp(q*(1.0+k)*inversesqrt(1.0+qk*qk), -1.0, 1.0)) - atan(qk);
+      return clamp(theta, -uEndAngle, uEndAngle);
+    }
+
+    float projectedSlope(float theta) {
+      float d = depth(theta);
+      return max(0.0, ((1.0+uPerspective)*cos(theta)-uPerspective)/(d*d));
+    }
+
+    vec4 samplePaper(float theta, float pixelWidth) {
+      float d = depth(theta);
+      // Undo the SAME perspective divide about the global optical axis,
+      // then convert world X into this particular reel's texture X.
+      float worldX = (vUV.x-0.5)*uViewSize.x*d;
+      float x = 0.5 + (worldX-uReelCenter)/uReelWidth;
+      float y = 0.5 + theta / (2.0*uEndAngle) * uArcScale;
+      float halfFootprint = max(0.5*pixelWidth*uViewSize.x*d/uReelWidth, 1e-8);
+      float coverage = clamp((0.5-abs(x-0.5)+halfFootprint)/(2.0*halfFootprint),0.0,1.0);
+      vec4 color = textureLod(uHTML, vec2(clamp(x,0.0,1.0), clamp(y,0.0,1.0)),0.0);
+      color.a *= coverage;
+      return vec4(color.rgb * color.a, color.a);
+    }
+
+    void main() {
+      float pixelWidth = fwidth(vUV.x);
+      float halfPixel = 0.5 * fwidth(vUV.y);
+      float extent = uRadius*inversesqrt(1.0+2.0*uPerspective)/uViewSize.y;
+      float lo = max(vUV.y-halfPixel, 0.5-extent);
+      float hi = min(vUV.y+halfPixel, 0.5+extent);
+      if (hi <= lo) { fragColor=vec4(0.0); return; }
+      float yCoverage = clamp((hi-lo)/(2.0*halfPixel),0.0,1.0);
+      float a = angleAt(lo);
+      float b = angleAt(hi);
+      float span = (b-a)/(2.0*uEndAngle)*uArcScale*float(textureSize(uHTML,0).y);
+      vec4 result;
+      if (span <= 1.5) {
+        result = samplePaper(angleAt((lo+hi)*0.5),pixelWidth);
+      } else {
+        int taps = clamp(int(ceil(span)),2,MAX_TAPS);
+        vec4 sum = vec4(0.0);
+        float totalWeight = 0.0;
+        for (int i=0; i<MAX_TAPS; i++) {
+          if (i>=taps) break;
+          float theta = mix(a,b,(float(i)+0.5)/float(taps));
+          float weight = projectedSlope(theta);
+          sum += samplePaper(theta,pixelWidth)*weight;
+          totalWeight += weight;
+        }
+        result = sum/max(totalWeight,1e-8);
+      }
+      fragColor = result * yCoverage; // premultiplied output for source-over compositing
+    }`;
+
+      // Cylindrical normal-based illumination, projected into CSS gradients.
+      // A directional key above the reel, frontal fill and a satin highlight.
+      // The CSS compositing is an approximation of linear-light shading.
+      const lighting = Object.freeze({
+        keyAngle: (-34 * Math.PI) / 180,
+        key: 0.37,
+        fill: 0.55,
+        ambient: 0.08,
+        specular: 0.16,
+        shininess: 30,
+      });
+      const positiveCos = a => Math.max(0, Math.cos(a));
+      function irradiance(theta, k, cx = 0) {
+        // Three-dimensional shared-camera viewing direction, at reel centerline.
+        const vx = (-k * cx) / RADIUS,
+          vy = -k * Math.sin(theta),
+          vz = depth(theta, k);
+        const vl = Math.hypot(vx, vy, vz);
+        const hx = vx / vl,
+          hy = vy / vl + Math.sin(lighting.keyAngle),
+          hz = vz / vl + Math.cos(lighting.keyAngle);
+        const ndoth = Math.max(0, (Math.sin(theta) * hy + Math.cos(theta) * hz) / Math.hypot(hx, hy, hz));
+        return (
+          lighting.ambient +
+          lighting.fill * positiveCos(theta) +
+          lighting.key * positiveCos(theta - lighting.keyAngle) +
+          lighting.specular * ndoth ** lighting.shininess
+        );
+      }
+      const centerLight = irradiance(0, 0);
+      const linearToSRGB = x => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+      function lightingStyles(k, cx) {
+        const a = endAngle(k);
+        const shadows = [],
+          highlights = [],
+          left = [],
+          right = [];
+        for (let i = 0; i <= 128; i++) {
+          const theta = a * ((2 * i) / 128 - 1);
+          const p = `${(100 * (0.5 + projectY(theta, k) / VIEW_HEIGHT)).toFixed(6)}%`;
+          const d = depth(theta, k);
+          const gain = linearToSRGB(irradiance(theta, k, cx) / centerLight);
+          shadows.push(`rgb(0 0 0 / ${Math.min(1, Math.max(0, 1 - gain)).toFixed(6)}) ${p}`);
+          highlights.push(`rgb(255 255 255 / ${Math.min(1, Math.max(0, gain - 1)).toFixed(6)}) ${p}`);
+          left.push(`${(100 * (0.5 + (cx - REEL_WIDTH / 2) / d / VIEW_WIDTH)).toFixed(6)}% ${p}`);
+          right.push(`${(100 * (0.5 + (cx + REEL_WIDTH / 2) / d / VIEW_WIDTH)).toFixed(6)}% ${p}`);
+        }
+        return {
+          shadow: `linear-gradient(to bottom, ${shadows.join(', ')})`,
+          highlight: `linear-gradient(to bottom, ${highlights.join(', ')})`,
+          clip: `polygon(${[...left, ...right.reverse()].join(', ')})`,
+        };
+      }
+
+      function compile(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const message = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(message);
+        }
+        return shader;
+      }
+
+      // One canvas, one shader, three independent native scrollports/textures.
+      // A single raster surface allows the outer reels to project into the gaps
+      // without clipping them at their former individual canvas boundaries.
+      class Reel {
+        constructor(index, gl) {
+          this.index = index;
+          this.cx = centerX(index);
+          this.gl = gl;
+          this.scrollport = template.content.firstElementChild.cloneNode(true);
+          const list = this.scrollport.querySelector('ol');
+          list.replaceChildren(
+            ...Array.from({ length: COPIES * NUMBER_COUNT }, (_, i) => {
+              const li = document.createElement('li');
+              li.textContent = String((i % NUMBER_COUNT) + 1);
+              return li;
+            }),
+          );
+          canvas.append(this.scrollport);
+          this.light = document.createElement('div');
+          this.light.className = 'reel-light';
+          container.append(this.light);
+          this.texture = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, this.texture);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          this.width = 0;
+          this.height = 0;
+          this.scrollport.style.setProperty('--source-height', `${sourceHeight(0)}px`);
+          this.scrollport.addEventListener('scroll', requestPaint, { passive: true });
+          this.scrollport.addEventListener('scrollend', () => this.rebase());
+        }
+        initialize() {
+          this.scrollport.scrollTop = MIDDLE * CIRCUMFERENCE + ITEM_HEIGHT / 2 - this.scrollport.clientHeight / 2;
+        }
+        rebase() {
+          const sc = this.scrollport;
+          const band = Math.floor((sc.scrollTop + sc.clientHeight / 2) / CIRCUMFERENCE);
+          if (band !== MIDDLE) {
+            sc.scrollTop += (MIDDLE - band) * CIRCUMFERENCE;
+            requestPaint();
+          }
+        }
+        setPerspective(k) {
+          const sc = this.scrollport,
+            center = sc.scrollTop + sc.clientHeight / 2;
+          sc.style.setProperty('--source-height', `${sourceHeight(k)}px`);
+          sc.scrollTop = center - sc.clientHeight / 2;
+        }
+        upload() {
+          const gl = this.gl,
+            sc = this.scrollport;
+          const size = canvas.getElementImageDefaultSize(sc);
+          const width = Math.ceil(size.width),
+            height = Math.ceil(size.height);
+          if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
+            throw new Error(`Reel ${this.index + 1}: invalid drawable size ${size.width} × ${size.height}`);
+          gl.bindTexture(gl.TEXTURE_2D, this.texture);
+          if (width !== this.width || height !== this.height) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            this.width = width;
+            this.height = height;
+          }
+          gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, sc);
+          const error = gl.getError();
+          if (error !== gl.NO_ERROR) throw new Error(`Reel ${this.index + 1}: texture upload 0x${error.toString(16)}`);
+        }
+        updateGeometry(k) {
+          // Nonlinear picking is not expressible as a DOMMatrix. Use separate,
+          // nonoverlapping front-plane hit regions for native wheel/touch scroll.
+          // This maps each drawable's own local origin to its column in the canvas.
+          const sc = this.scrollport;
+          const layoutHeight = parseFloat(getComputedStyle(sc).blockSize);
+          const left = VIEW_WIDTH / 2 + this.cx - REEL_WIDTH / 2;
+          const top = VIEW_HEIGHT / 2 - halfHeight(k);
+          const transform = new DOMMatrix().translate(left, top).scale(1, (2 * halfHeight(k)) / layoutHeight);
+          canvas.updateElementGeometry(sc, { canvasTransform: transform });
+        }
+        updateLighting(k) {
+          const css = lightingStyles(k, this.cx);
+          this.light.style.setProperty('--shadow', css.shadow);
+          this.light.style.setProperty('--highlight', css.highlight);
+          this.light.style.setProperty('--reel-clip', css.clip);
+        }
+      }
+
+      function requestPaint() {
+        try {
+          canvas.requestPaint();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      function start() {
+        if (
+          typeof canvas.getElementImageDefaultSize !== 'function' ||
+          typeof canvas.requestPaint !== 'function' ||
+          typeof canvas.updateElementGeometry !== 'function' ||
+          typeof WebGL2RenderingContext.prototype.texElementSubImage2D !== 'function'
+        )
+          throw new Error('Current HTML-in-Canvas API required (Chrome 157+).');
+        const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+        if (!gl) throw new Error('WebGL2 context creation failed');
+        const vs = compile(gl, gl.VERTEX_SHADER, vertexSource),
+          fs = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+        const vao = gl.createVertexArray();
+        const u = Object.fromEntries(
+          ['uHTML', 'uPerspective', 'uEndAngle', 'uArcScale', 'uReelCenter', 'uViewSize', 'uRadius', 'uReelWidth'].map(
+            name => [name, gl.getUniformLocation(program, name)],
+          ),
+        );
+        gl.useProgram(program);
+        gl.uniform1i(u.uHTML, 0);
+        gl.uniform2f(u.uViewSize, VIEW_WIDTH, VIEW_HEIGHT);
+        gl.uniform1f(u.uRadius, RADIUS);
+        gl.uniform1f(u.uReelWidth, REEL_WIDTH);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        const reels = Array.from({ length: 3 }, (_, i) => new Reel(i, gl));
+        let retries = 0,
+          retryFrame = 0,
+          lastLight = NaN;
+        canvas.onpaint = () => {
+          try {
+            const k = perspective();
+            // Upload all three before clearing, so a missing snapshot keeps last frame.
+            for (const reel of reels) reel.upload();
+            gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(program);
+            gl.bindVertexArray(vao);
+            gl.uniform1f(u.uPerspective, k);
+            gl.uniform1f(u.uEndAngle, endAngle(k));
+            for (const reel of reels) {
+              gl.bindTexture(gl.TEXTURE_2D, reel.texture);
+              gl.uniform1f(u.uReelCenter, reel.cx);
+              gl.uniform1f(u.uArcScale, sourceHeight(k) / parseFloat(getComputedStyle(reel.scrollport).blockSize));
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+              reel.updateGeometry(k);
+            }
+            const error = gl.getError();
+            if (error !== gl.NO_ERROR) throw new Error(`Draw: WebGL 0x${error.toString(16)}`);
+            if (lastLight !== k) {
+              for (const reel of reels) reel.updateLighting(k);
+              lastLight = k;
+            }
+            retries = 0;
+            if (retryFrame) cancelAnimationFrame(retryFrame);
+            retryFrame = 0;
+          } catch (error) {
+            if (retries === 0 || retries === 120) console.error('Shared reels:', error);
+            if (retries++ < 120 && !retryFrame)
+              retryFrame = requestAnimationFrame(() => {
+                retryFrame = 0;
+                requestPaint();
+              });
+          }
+        };
+        const resize = (w, h) => {
+          if (!w || !h) return;
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          requestPaint();
+        };
+        new ResizeObserver(([entry]) => {
+          try {
+            const [{ inlineSize, blockSize }] = entry.devicePixelContentBoxSize;
+            resize(inlineSize, blockSize);
+          } catch (error) {
+            console.error(error);
+          }
+        }).observe(canvas, { box: 'device-pixel-content-box' });
+        resize(Math.round(VIEW_WIDTH * devicePixelRatio), Math.round(VIEW_HEIGHT * devicePixelRatio));
+        requestAnimationFrame(() => {
+          for (const reel of reels) reel.initialize();
+          requestPaint();
+        });
+        slider.addEventListener('input', () => {
+          const k = perspective();
+          distance.value = k === 0 ? '∞' : `${(1 / k).toFixed(2)} R`;
+          for (const reel of reels) reel.setPerspective(k);
+          retries = 0;
+          requestPaint();
+        });
+        canvas.addEventListener('webglcontextlost', e => console.error('WebGL context lost', e));
+      }
+      try {
+        start();
+      } catch (error) {
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>

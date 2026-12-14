@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paper scroll — HTML-in-Canvas</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --viewport-width: 80px;
+        --viewport-height: 500px;
+        --item-width: 80px;
+        --item-height: 50px;
+        background: #e8e6e1;
+        font-family: system-ui, sans-serif;
+      }
+      :root[data-wide] {
+        --viewport-width: 500px;
+        --viewport-height: 80px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 20px;
+        overscroll-behavior: none;
+      }
+      canvas {
+        display: block;
+        inline-size: var(--viewport-width);
+        block-size: var(--viewport-height);
+      }
+      .controls {
+        display: grid;
+        gap: 8px;
+        inline-size: max(240px, var(--viewport-width));
+        color: #332e28;
+        font-size: 13px;
+      }
+      .control-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      #roll-value {
+        font-variant-numeric: tabular-nums;
+      }
+      #roll-size {
+        inline-size: 100%;
+        margin: 0;
+        accent-color: #625748;
+      }
+      #scrollport {
+        inline-size: var(--viewport-width);
+        block-size: var(--source-height);
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        background: #fdfbf5;
+        touch-action: pan-y;
+      }
+      #items {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, var(--item-width));
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        inline-size: var(--item-width);
+        block-size: var(--item-height);
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 2px;
+        color: #332e28;
+        background: #fdfbf5;
+        border-block-end: 1px dashed #c8c1b4;
+        font-variant-numeric: tabular-nums;
+      }
+      li:nth-child(even) {
+        background: #f5f1e8;
+      }
+      li span {
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      li b {
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1;
+      }
+    </style>
+    <!-- No external dependencies: this import map is intentionally empty. -->
+    <script type="importmap">
+      { "imports": {} }
+    </script>
+  </head>
+  <body>
+    <canvas id="canvas" content="drawable">
+      <div id="scrollport" drawable>
+        <ol id="items"></ol>
+      </div>
+    </canvas>
+    <div class="controls">
+      <div class="control-heading"><span>Roll size</span><output id="roll-value" for="roll-size">105 px</output></div>
+      <input id="roll-size" type="range" min="0" max="240" step="1" value="105" />
+    </div>
+    <script type="module">
+      const canvas = document.querySelector('#canvas');
+      const scrollport = document.querySelector('#scrollport');
+      const items = document.querySelector('#items');
+      const rollSlider = document.querySelector('#roll-size');
+      const rollValue = document.querySelector('#roll-value');
+
+      // The source arc is longer than its orthographic projection. Keep those
+      // extra HTML pixels in the drawable, not in the visible canvas.
+      const MAX_ANGLE = 1.53;
+      const ARC_FACTOR = MAX_ANGLE / Math.sin(MAX_ANGLE);
+      let preferredCurl = 105;
+      const getMaxCurl = height => Math.floor(height * 0.48);
+      const getCurlHeight = height => Math.min(preferredCurl, getMaxCurl(height));
+
+      function updateCurlLayout() {
+        const height = canvas.clientHeight;
+        const curl = getCurlHeight(height);
+        rollSlider.max = String(getMaxCurl(height));
+        rollSlider.value = String(curl);
+        rollValue.value = `${curl} px`;
+        const sourceHeight = height + curl * (ARC_FACTOR - 1);
+        scrollport.style.setProperty('--source-height', `${sourceHeight}px`);
+      }
+
+      // Default: 500px tall × 80px wide. Append #wide to the URL to swap them.
+      function setLayout() {
+        document.documentElement.toggleAttribute('data-wide', location.hash === '#wide');
+        updateCurlLayout();
+      }
+      setLayout();
+      addEventListener('hashchange', setLayout);
+
+      const rows = Array.from({ length: 50 }, (_, i) => {
+        const li = document.createElement('li');
+        const label = document.createElement('span');
+        const number = document.createElement('b');
+        label.textContent = 'Item';
+        number.textContent = String(i + 1).padStart(2, '0');
+        li.append(label, number);
+        return li;
+      });
+      items.replaceChildren(...rows);
+
+      // One full-screen triangle. It is just a rasterization primitive, not a mesh
+      // representing paper or a roll. UV coordinates use the DOM's top-left origin.
+      const vertexSource = `#version 300 es
+    out vec2 vUV;
+    void main() {
+      vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+      vUV = vec2(p.x, 1.0 - p.y);
+      gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+    }`;
+
+      const fragmentSource = `#version 300 es
+    precision highp float;
+    uniform sampler2D uHTML;
+    uniform float uCurl;     // Fraction of the viewport occupied by the curl.
+    uniform float uSourceScale; // HTML source height / visible canvas height.
+    in vec2 vUV;
+    out vec4 fragColor;
+
+    // Orthographic projection (infinite camera distance). No horizontal warp.
+    const float MAX_ANGLE = ${MAX_ANGLE};
+    const float PERSPECTIVE = 0.0;
+
+    void main() {
+      float start = 1.0 - uCurl;
+      vec2 uv = vec2(vUV.x, vUV.y / uSourceScale);
+      if (uCurl <= 0.0 || vUV.y <= start) {
+        fragColor = texture(uHTML, uv);
+        return;
+      }
+
+      // y = R sin(theta), source arc length = R theta.
+      // Both lengths below are in units of the visible canvas height.
+      float radius = uCurl / sin(MAX_ANGLE);
+      float theta = asin(clamp((vUV.y - start) / radius, 0.0, sin(MAX_ANGLE)));
+      float sourceY = start + radius * theta;
+      uv.y = sourceY / uSourceScale;
+
+      // Orthographic projection: width is constant at every bend angle.
+      // d(sourceY)/d(screenY) = 1/cos(theta) >= 1, so the paper
+      // can only compress, never stretch, and the flat seam is C1 continuous.
+      vec4 paper = texture(uHTML, uv);
+      float depth = 1.0 - cos(theta);
+      float highlight = 0.065 * sin(theta) * sin(theta) * cos(theta);
+      float light = 1.0 + highlight - 0.43 * depth;
+      fragColor = vec4(clamp(paper.rgb * light, 0.0, 1.0), paper.a);
+    }`;
+
+      function compile(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const message = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(message);
+        }
+        return shader;
+      }
+
+      function start() {
+        if (
+          typeof canvas.getElementImageDefaultSize !== 'function' ||
+          typeof canvas.requestPaint !== 'function' ||
+          typeof canvas.updateElementGeometry !== 'function' ||
+          typeof WebGL2RenderingContext.prototype.texElementSubImage2D !== 'function'
+        ) {
+          throw new Error(
+            'HTML-in-Canvas API unavailable. Requires the current HTML-in-Canvas API with getElementImageDefaultSize(). ' +
+              navigator.userAgent,
+          );
+        }
+        const gl = canvas.getContext('webgl2', {
+          alpha: true,
+          premultipliedAlpha: false,
+          preserveDrawingBuffer: true,
+        });
+        if (!gl) throw new Error('WebGL 2 context creation failed. Check chrome://gpu.');
+
+        const vs = compile(gl, gl.VERTEX_SHADER, vertexSource);
+        const fs = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(program));
+        }
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        const vao = gl.createVertexArray();
+        const texture = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        // Source DOM rows are top-down, and our UVs are too.
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.useProgram(program);
+        gl.uniform1i(gl.getUniformLocation(program, 'uHTML'), 0);
+        const curlUniform = gl.getUniformLocation(program, 'uCurl');
+        const sourceScaleUniform = gl.getUniformLocation(program, 'uSourceScale');
+        const identity = new DOMMatrix();
+        let textureWidth = 0;
+        let textureHeight = 0;
+        let retries = 0;
+        let retryFrame = 0;
+        const MAX_RETRIES = 120;
+
+        function retryPaint(error) {
+          if (retries === 0 || retries === MAX_RETRIES) {
+            console.error('HTML-in-Canvas: unable to obtain drawable size', error);
+          }
+          if (retries++ < MAX_RETRIES && !retryFrame) {
+            retryFrame = requestAnimationFrame(() => {
+              retryFrame = 0;
+              canvas.requestPaint();
+            });
+          }
+        }
+
+        canvas.onpaint = () => {
+          let width, height;
+          try {
+            // Current API: the canvas owns the default texture size, not ElementImage.
+            const size = canvas.getElementImageDefaultSize(scrollport);
+            width = Math.ceil(size.width);
+            height = Math.ceil(size.height);
+            if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+              throw new Error(
+                `Invalid drawable size: ${size.width} × ${size.height}; layout: ${scrollport.offsetWidth} × ${scrollport.offsetHeight}`,
+              );
+            }
+          } catch (error) {
+            retryPaint(error);
+            return;
+          }
+
+          try {
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            if (width !== textureWidth || height !== textureHeight) {
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+              textureWidth = width;
+              textureHeight = height;
+            }
+            // Upload the live drawable directly, as in Chrome's WebGL guide.
+            gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, scrollport);
+            let error = gl.getError();
+            if (error !== gl.NO_ERROR) throw new Error(`HTML texture upload: WebGL error 0x${error.toString(16)}`);
+
+            gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+            gl.useProgram(program);
+            gl.bindVertexArray(vao);
+            const cssHeight = canvas.clientHeight;
+            const curlPx = getCurlHeight(cssHeight);
+            gl.uniform1f(curlUniform, curlPx / cssHeight);
+            gl.uniform1f(sourceScaleUniform, parseFloat(getComputedStyle(scrollport).blockSize) / cssHeight);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            error = gl.getError();
+            if (error !== gl.NO_ERROR) throw new Error(`Shader draw: WebGL error 0x${error.toString(16)}`);
+
+            canvas.updateElementGeometry(scrollport, { canvasTransform: identity });
+            retries = 0;
+            if (retryFrame) cancelAnimationFrame(retryFrame);
+            retryFrame = 0;
+          } catch (error) {
+            console.error('HTML-in-Canvas: render failed', error);
+          }
+        };
+
+        function resize(width, height) {
+          if (!width || !height) return;
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+          }
+          retries = 0;
+          canvas.requestPaint();
+        }
+        resize(Math.round(canvas.clientWidth * devicePixelRatio), Math.round(canvas.clientHeight * devicePixelRatio));
+
+        new ResizeObserver(([entry]) => {
+          try {
+            const [{ inlineSize, blockSize }] = entry.devicePixelContentBoxSize;
+            updateCurlLayout();
+            resize(inlineSize, blockSize);
+          } catch (error) {
+            console.error(error);
+          }
+        }).observe(canvas, { box: 'device-pixel-content-box' });
+
+        // Resize the drawable arc and update the shader on every slider movement.
+        rollSlider.addEventListener('input', () => {
+          preferredCurl = rollSlider.valueAsNumber;
+          updateCurlLayout();
+          retries = 0;
+          canvas.requestPaint();
+        });
+        addEventListener('hashchange', () => {
+          retries = 0;
+          canvas.requestPaint();
+        });
+
+        // The browser also emits paint when drawable content changes. Explicitly
+        // request a new snapshot on native scroll to keep the curl in lockstep.
+        scrollport.addEventListener('scroll', () => canvas.requestPaint(), { passive: true });
+        // Start partway through the list, so both winding and unwinding are visible.
+        // Do not scroll before the browser has laid out the drawable subtree.
+        requestAnimationFrame(() => {
+          scrollport.scrollTop = 300;
+          canvas.requestPaint();
+        });
+        canvas.requestPaint();
+      }
+
+      canvas.addEventListener('webglcontextcreationerror', event => console.error(event.statusMessage));
+      canvas.addEventListener('webglcontextlost', event => console.error('WebGL context lost', event));
+      try {
+        start();
+      } catch (error) {
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>

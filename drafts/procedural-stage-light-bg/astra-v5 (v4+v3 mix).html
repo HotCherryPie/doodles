@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hybrid light folds · WebGPU V5</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      body {
+        background: #0c1116;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        pointer-events: none;
+      }
+      #error {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        right: 1rem;
+        max-width: 40rem;
+        margin: auto;
+        padding: 1rem;
+        color: white;
+        background: #163c66;
+        border-radius: 0.5rem;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="glow" aria-hidden="true"></canvas>
+    <div id="error" role="alert" hidden></div>
+    <script type="module">
+      const canvas = document.querySelector('#glow');
+      const errorBox = document.querySelector('#error');
+
+      const shader = /* wgsl */ `
+      struct VertexOut {
+        @builtin(position) position: vec4f,
+        @location(0) uv: vec2f,
+      }
+      struct Globals {
+        resolution: vec2f,
+        time: f32,
+        motion: f32,
+      }
+      @group(0) @binding(0) var<uniform> g: Globals;
+
+      @vertex
+      fn vs(@builtin(vertex_index) i: u32) -> VertexOut {
+        let p = array<vec2f, 3>(vec2f(-1.0,-1.0), vec2f(3.0,-1.0), vec2f(-1.0,3.0))[i];
+        var o: VertexOut;
+        o.position = vec4f(p, 0.0, 1.0);
+        o.uv = p * vec2f(0.5,-0.5) + 0.5;
+        return o;
+      }
+
+      fn hash(p: vec2f) -> f32 {
+        let q = fract(p * vec2f(0.1031, 0.11369));
+        let k = q + dot(q, q.yx + 19.19);
+        return fract((k.x + k.y) * k.x);
+      }
+      fn noise(p: vec2f) -> f32 {
+        let i = floor(p);
+        let f = fract(p);
+        let u = f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2f(1.0,0.0)),u.x),
+          mix(hash(i+vec2f(0.0,1.0)),hash(i+vec2f(1.0,1.0)),u.x),u.y);
+      }
+      fn fbm(p0: vec2f) -> f32 {
+        var p = p0;
+        var v = 0.0;
+        var a = 0.52;
+        for (var i=0; i<4; i++) {
+          v += a * noise(p);
+          p = mat2x2f(1.62,1.18,-1.18,1.62)*p + vec2f(13.7,9.2);
+          a *= 0.48;
+        }
+        return v;
+      }
+      // A light sheet is defined by a boundary, not by a blurred centerline.
+      // One side has a short penumbra; the lit side rolls off much more slowly.
+      fn sheet(d: f32, width: f32, softness: f32) -> f32 {
+        let lit = smoothstep(-softness, softness, d);
+        let interior = exp(-pow(max(d,0.0)/width,1.45));
+        return lit*interior;
+      }
+      fn bell(x: f32, w: f32) -> f32 {
+        let z=x/w;
+        return exp(-0.5*z*z);
+      }
+      fn layer(strength: f32, tint: vec3f) -> vec4f {
+        return vec4f(tint*strength,strength);
+      }
+
+      fn sculptedGlow(input: VertexOut) -> vec4f {
+        let uv = input.uv;
+        let y = uv.y;
+        let x = (uv.x-0.5)*clamp(pow(g.resolution.x/g.resolution.y/2.68,0.25),0.64,1.32);
+        let t = g.time*0.16;
+        let drift = 0.009*sin(t*0.37);
+        let vapor = fbm(vec2f(x*5.0+2.0,y*3.2-t*0.15));
+        let pearl = vec3f(0.995,0.995,1.0);
+        let ice = vec3f(0.76,0.84,0.96);
+        let lilac = vec3f(0.88,0.86,0.98);
+        let slate = vec3f(0.42,0.53,0.71);
+        let fall = pow(max(1.0-y,0.0),1.34);
+        let tail = 1.0-smoothstep(0.76,1.0,y);
+        var field = vec4f(0.0);
+
+        // The atmosphere is deliberately weak so the silhouette of each sheet
+        // remains visible. No radial rings, crossing arcs or circular hotspots.
+        let haze = bell(x-drift,0.31+0.18*y)*fall*(0.20+0.15*vapor);
+        field += layer(haze,mix(slate,ice,0.35+0.42*fall));
+        let ceiling = bell(x+0.014-drift,0.20)*exp(-10.0*y);
+        field += layer(ceiling*0.26,pearl);
+
+        for (var side=0; side<2; side++) {
+          let s = f32(side)*2.0-1.0;
+          let k = f32(side);
+          let u = s*(x-drift);
+          let bend = (noise(vec2f(k*13.1+3.0,y*2.7-t*0.20))-0.5)*0.021*y;
+          let flutter = sin(5.0*y+k*1.4+t*0.55)*0.009*y;
+          let texture = fbm(vec2f(u*9.0+k*12.0,y*3.8-t*0.13));
+          let strength = (0.91+0.19*texture)*(1.0-0.045*k);
+          let aa = max(0.0008,1.25/g.resolution.x);
+
+          // PRIMARY FOLDS: two strong diagonal outer boundaries. A steep
+          // dark-to-light transition faces outward, with a broad lit interior.
+          let edge = 0.083+0.007*k+(0.315+0.028*k)*y+0.020*y*y+bend+flutter;
+          let d = edge-u;
+          let penumbra = max(aa,0.0065+0.011*y);
+          let width = 0.060+0.104*y;
+          let core = sheet(d,width,penumbra);
+          let spill = sheet(d+0.012,width*1.65,0.029+0.024*y);
+          let density = (0.57*core+0.18*spill)*fall*strength;
+          field += layer(density,mix(ice,pearl,0.64+0.31*fall));
+          // A narrow, low-amplitude shoulder on the lit side, not an outline.
+          let shoulder = sheet(d-0.005,0.016+0.019*y,penumbra*0.88);
+          field += layer(0.075*shoulder*fall*strength,mix(lilac,pearl,0.65));
+
+          // OUTER FANS: wider, flatter sheets open from farther apart near the
+          // ceiling and exit the left/right edges rather than forming a ring.
+          let outer = 0.208-0.016*k+(0.80+0.07*k)*y+0.045*y*y+bend*0.8;
+          let od = outer-u;
+          let outerWidth = 0.108+0.15*y;
+          let broad = sheet(od,outerWidth,0.020+0.026*y);
+          let wing = sheet(od+0.022,outerWidth*1.7,0.052+0.04*y);
+          let outerFall = fall*exp(-0.82*y);
+          field += layer((0.34*broad+0.12*wing)*outerFall*strength,mix(ice,pearl,0.54+0.27*fall));
+
+          // SECONDARY FOLDS: less prominent, offset from the main boundary.
+          // All run downward and outward; their softness and width differ.
+          let mid = 0.148+0.013*k+(0.49-0.025*k)*y+0.035*y*y+bend*1.3;
+          let md = mid-u;
+          let fold = sheet(md,0.037+0.052*y,0.011+0.012*y);
+          let foldMask = 0.68+0.32*noise(vec2f(k*7.0+2.0,y*4.3-t*0.18));
+          field += layer(0.17*fold*fall*foldMask,mix(lilac,pearl,0.56));
+          let innerEdge = 0.033+0.006*k+0.17*y+0.03*y*y+bend*0.7;
+          let inner = sheet(innerEdge-u,0.027+0.053*y,0.012+0.018*y);
+          field += layer(0.14*inner*fall*exp(-1.3*y),mix(ice,pearl,0.78));
+
+          // A very faint spectral split on only the main fold, kept on the
+          // light side to avoid neon outlines or a spiderweb appearance.
+          let spectral = sheet(d-0.011,0.013+0.016*y,penumbra);
+          field += layer(0.035*spectral*fall,vec3f(0.66,0.88,1.0));
+        }
+
+        field *= 0.94+0.12*vapor;
+        let density = max(field.a,0.0);
+        var color = field.rgb/max(density,0.00001);
+        let grain = hash(input.position.xy+vec2f(19.1,7.3))-0.5;
+        let alpha = clamp((1.0-exp(-density*1.20))*tail + grain*0.004*tail*smoothstep(0.0,0.1,density),0.0,0.79);
+        color = clamp(color+grain*0.005,vec3f(0.0),vec3f(1.0));
+        return vec4f(color*alpha,alpha);
+      }
+
+      fn softbeam(x: f32, w: f32) -> f32 {
+        return 0.57*bell(x,w)+0.30*bell(x,w*2.3)+0.13*bell(x,w*4.6);
+      }
+      fn softGlow(input: VertexOut) -> vec4f {
+        let uv = input.uv;
+        let y = uv.y;
+        let x = (uv.x-0.5) * clamp(pow(g.resolution.x/g.resolution.y/2.2,0.22),0.72,1.35);
+        let t = g.time * 0.12;
+        let drift = 0.014*sin(t*0.73);
+        // Slow coherent variation in a fog volume, not screen-space stripes.
+        let vapor = fbm(vec2f(x*4.5+2.0,y*3.1-t*0.25));
+        let warp = fbm(vec2f(x*5.1+11.7,y*2.4+t*0.22))-0.48;
+        let fine = fbm(vec2f(x*13.0-1.3,y*4.7-t*0.18));
+        let fade = pow(max(1.0-y,0.0),1.28);
+        let endFade = 1.0-smoothstep(0.69,1.0,y);
+        let pearl = vec3f(0.97,0.98,1.0);
+        let ice = vec3f(0.65,0.79,0.96);
+        let lavender = vec3f(0.83,0.79,0.99);
+        let slate = vec3f(0.39,0.53,0.72);
+        var field = vec4f(0.0);
+
+        // Wide source bloom and a soft, irregular atmosphere beneath it.
+        let bloom = bell(x+0.018-drift,0.29+0.18*y)*exp(-4.4*y);
+        field += layer(0.94*bloom,pearl);
+        let haze = bell(x+0.016+warp*0.08,0.40+0.16*y)*fade*(0.27+0.25*vapor);
+        field += layer(haze,mix(slate,ice,0.73*fade));
+        let inner = bell(x+0.035,0.17+0.15*y)*exp(-8.5*y);
+        field += layer(0.35*inner,vec3f(1.0,0.99,0.96));
+
+        // 13 individually curved, widening shafts fan out from a luminous slit.
+        // Each contains a bright inner core, a wide penumbra and diffuse wings.
+        for (var i=0; i<13; i++) {
+          let j=f32(i);
+          let seed=hash(vec2f(j+1.0,18.1));
+          let s=(j-6.0)/6.0;
+          let theta=s*0.46 + (seed-0.5)*0.058;
+          let origin=s*0.073 + (seed-0.5)*0.025 + drift;
+          let curve=0.038*sin(j*2.17+3.2*y+t*0.35)*y*y;
+          let center=origin+theta*pow(y+0.025,0.88)+curve+warp*(0.012+0.10*y);
+          let width=(0.006+seed*0.012)+(0.016+seed*0.038)*y;
+          let dist=x-center;
+          let streak=softbeam(dist,width);
+          let ripple=noise(vec2f(j*1.73+7.0,y*5.2-t*0.24));
+          let rayFade=pow(max(1.0-y,0.0),0.95+seed*1.75);
+          let power=(0.085+0.145*seed)*rayFade*(0.54+0.60*ripple);
+          let tint=mix(mix(ice,lavender,seed),pearl,0.44+0.50*fade);
+          field+=layer(streak*power,tint);
+          // Offset spectral shoulders on the stronger shafts, kept very soft.
+          let edge=width*(0.9+0.4*y);
+          let spectral=0.026*rayFade*(0.4+seed)*smoothstep(0.04,0.25,y);
+          field+=layer(spectral*bell(dist-edge,width*0.65),vec3f(0.52,0.90,1.0));
+          field+=layer(spectral*bell(dist+edge,width*0.7),vec3f(0.97,0.73,0.97));
+        }
+
+        // Two larger folded curtains preserve the original reference's lobes.
+        for (var side=0; side<2; side++) {
+          let signX=f32(side)*2.0-1.0;
+          let bend=signX*(0.075+0.25*y+0.047*sin(3.5*y+0.3+f32(side)));
+          let sheetX=x-bend-drift-warp*0.12*y;
+          let width=0.025+0.055*y;
+          let veil=softbeam(sheetX,width)*(0.36+0.36*fine)*fade;
+          let crest=bell(sheetX+signX*width*0.53,width*0.36);
+          field+=layer(veil*0.72,mix(ice,pearl,0.72));
+          field+=layer(crest*fade*0.11,mix(lavender,pearl,0.60));
+        }
+
+        // Diffuse micro-contrast and slight film grain prevent plastic gradients.
+        let modulation=0.90+0.19*vapor+0.09*fine;
+        field*=modulation;
+        let density=max(field.a,0.0);
+        var color=field.rgb/max(density,0.00001);
+        let grain=hash(input.position.xy+vec2f(19.1,7.3))-0.5;
+        let alpha=clamp((1.0-exp(-density*0.95))*endFade + grain*0.006*endFade*smoothstep(0.0,0.15,density),0.0,0.88);
+        color=clamp(color+grain*0.008,vec3f(0.0),vec3f(1.0));
+        return vec4f(color*alpha,alpha);
+      }
+
+      // 0.0 = sculpted V4; 1.0 = diffuse V3. Both return premultiplied RGBA.
+      const SOFT_GLOW_MIX: f32 = 0.10;
+
+      @fragment
+      fn fs(input: VertexOut) -> @location(0) vec4f {
+        return mix(sculptedGlow(input), softGlow(input), SOFT_GLOW_MIX);
+      }
+    `;
+
+      async function main() {
+        if (!navigator.gpu) {
+          throw new Error(
+            'WebGPU is unavailable. Use a WebGPU-enabled browser in a secure context (HTTPS or localhost).',
+          );
+        }
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) throw new Error('No WebGPU adapter is available.');
+        const device = await adapter.requestDevice();
+        const context = canvas.getContext('webgpu');
+        if (!context) throw new Error('Could not initialize the WebGPU canvas.');
+        const format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device, format, alphaMode: 'premultiplied', colorSpace: 'srgb' });
+
+        const module = device.createShaderModule({ code: shader });
+        const info = await module.getCompilationInfo();
+        const errors = info.messages.filter(m => m.type === 'error');
+        if (errors.length) throw new Error(errors.map(m => `WGSL ${m.lineNum}: ${m.message}`).join('\n'));
+        const pipeline = await device.createRenderPipelineAsync({
+          layout: 'auto',
+          vertex: { module, entryPoint: 'vs' },
+          fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+          primitive: { topology: 'triangle-list' },
+        });
+
+        const uniformBuffer = device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const bindGroup = device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
+        });
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        let animate = !reducedMotion.matches;
+        let elapsed = 0;
+        let previous = 0;
+        // Space pauses/resumes the motion. The default is a slow, ambient drift.
+        window.addEventListener('keydown', e => {
+          if (e.code === 'Space' && !e.repeat) {
+            e.preventDefault();
+            animate = !animate;
+            previous = 0;
+            schedule();
+          }
+        });
+        reducedMotion.addEventListener('change', e => {
+          animate = !e.matches;
+          previous = 0;
+          schedule();
+        });
+        let frame = 0;
+        let stopped = false;
+        function render(now) {
+          frame = 0;
+          if (stopped) return;
+          const rect = canvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const limit = device.limits.maxTextureDimension2D;
+          const scale = Math.min(window.devicePixelRatio || 1, limit / rect.width, limit / rect.height);
+          const width = Math.max(1, Math.floor(rect.width * scale));
+          const height = Math.max(1, Math.floor(rect.height * scale));
+          if (canvas.width !== width) canvas.width = width;
+          if (canvas.height !== height) canvas.height = height;
+          if (animate && previous) elapsed += Math.min((now - previous) / 1000, 0.1);
+          previous = animate ? now : 0;
+          device.queue.writeBuffer(uniformBuffer, 0, new Float32Array([width, height, elapsed, animate ? 1 : 0]));
+          const encoder = device.createCommandEncoder();
+          const pass = encoder.beginRenderPass({
+            colorAttachments: [
+              {
+                view: context.getCurrentTexture().createView(),
+                clearValue: { r: 0, g: 0, b: 0, a: 0 },
+                loadOp: 'clear',
+                storeOp: 'store',
+              },
+            ],
+          });
+          pass.setPipeline(pipeline);
+          pass.setBindGroup(0, bindGroup);
+          pass.draw(3);
+          pass.end();
+          device.queue.submit([encoder.finish()]);
+          if (animate) schedule();
+        }
+        function schedule() {
+          if (!frame && !stopped) frame = requestAnimationFrame(render);
+        }
+        // When paused, render only on resize or motion preference changes.
+        const observer = new ResizeObserver(schedule);
+        observer.observe(canvas);
+        window.addEventListener('resize', schedule);
+        device.lost.then(info => {
+          stopped = true;
+          observer.disconnect();
+          window.removeEventListener('resize', schedule);
+          if (frame) cancelAnimationFrame(frame);
+          showError(`WebGPU device lost: ${info.message || info.reason}`);
+        });
+        schedule();
+      }
+
+      function showError(error) {
+        errorBox.textContent = error instanceof Error ? error.message : String(error);
+        errorBox.hidden = false;
+        console.error(error);
+      }
+      main().catch(showError);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glimm · live HTML sweep</title>
+
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+      }
+      canvas {
+        display: block;
+        width: min(100%, 920px);
+        height: 480px;
+      }
+      #page {
+        width: 100%;
+        height: 100%;
+        background: white;
+        overflow: clip;
+      }
+      table {
+        width: 100%;
+        height: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 4px 8px;
+      }
+      th {
+        background: #f5f5f5;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-block: 12px;
+      }
+      input[type='number'] {
+        width: 5em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Live HTML sweep</h1>
+    <div class="controls">
+      <button type="button" id="play">Play sweep</button>
+      <button type="button" id="stop">Stop</button>
+      <label
+        >Palette
+        <select id="palette">
+          <option value="spectrum">Spectrum</option>
+          <option value="prism">Prism</option>
+          <option value="berry">Berry</option>
+          <option value="lagoon">Lagoon</option>
+          <option value="citrus">Citrus</option>
+          <option value="azure">Azure</option>
+          <option value="ember">Ember</option>
+        </select>
+      </label>
+      <label
+        >Direction
+        <select id="direction">
+          <option value="btt">Bottom to top</option>
+          <option value="ttb">Top to bottom</option>
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </select>
+      </label>
+      <label>Duration (ms) <input id="duration" type="number" min="500" max="4000" step="100" value="2700" /></label>
+      <label>Distortion <input id="intensity" type="number" min="0" max="2" step="0.1" value="1" /></label>
+      <label>Curvature <input id="curve" type="number" min="0" max="0.3" step="0.01" value="0.12" /></label>
+    </div>
+    <canvas id="canvas" content="drawable">
+      <div id="page" drawable>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>A</th>
+              <th>B</th>
+              <th>C</th>
+              <th>D</th>
+              <th>E</th>
+              <th>F</th>
+            </tr>
+            <tr>
+              <th>1</th>
+              <th>Account</th>
+              <th>Region</th>
+              <th>Owner</th>
+              <th>Deal size</th>
+              <th>Stage</th>
+              <th>Close date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>2</th>
+              <td>Northwind Labs</td>
+              <td>EMEA</td>
+              <td>Sara Lind</td>
+              <td>$184,000</td>
+              <td>Negotiation</td>
+              <td>Nov 14</td>
+            </tr>
+            <tr>
+              <th>3</th>
+              <td>Halcyon Health</td>
+              <td>NA</td>
+              <td>Marcus Ode</td>
+              <td>$162,500</td>
+              <td>Proposal</td>
+              <td>Dec 02</td>
+            </tr>
+            <tr>
+              <th>4</th>
+              <td>Brightline Freight</td>
+              <td>NA</td>
+              <td>Priya Shah</td>
+              <td>$148,000</td>
+              <td>Won</td>
+              <td>Oct 28</td>
+            </tr>
+            <tr>
+              <th>5</th>
+              <td>Kestrel Bank</td>
+              <td>APAC</td>
+              <td>Jun Park</td>
+              <td>$131,200</td>
+              <td>Negotiation</td>
+              <td>Nov 21</td>
+            </tr>
+            <tr>
+              <th>6</th>
+              <td>Morrow &amp; Finch</td>
+              <td>EMEA</td>
+              <td>Sara Lind</td>
+              <td>$118,750</td>
+              <td>Discovery</td>
+              <td>Dec 19</td>
+            </tr>
+            <tr>
+              <th>7</th>
+              <td>Atlas Robotics</td>
+              <td>NA</td>
+              <td>Leo Brandt</td>
+              <td>$104,000</td>
+              <td>Proposal</td>
+              <td>Dec 05</td>
+            </tr>
+            <tr>
+              <th>8</th>
+              <td>Tidewater Energy</td>
+              <td>LATAM</td>
+              <td>Ana Costa</td>
+              <td>$97,400</td>
+              <td>Negotiation</td>
+              <td>Nov 30</td>
+            </tr>
+            <tr>
+              <th>9</th>
+              <td>Pinecrest Schools</td>
+              <td>NA</td>
+              <td>Marcus Ode</td>
+              <td>$88,000</td>
+              <td>Won</td>
+              <td>Oct 24</td>
+            </tr>
+            <tr>
+              <th>10</th>
+              <td>Solace Insurance</td>
+              <td>EMEA</td>
+              <td>Tom Becker</td>
+              <td>$83,600</td>
+              <td>Proposal</td>
+              <td>Dec 11</td>
+            </tr>
+            <tr>
+              <th>11</th>
+              <td>Vela Mobility</td>
+              <td>APAC</td>
+              <td>Jun Park</td>
+              <td>$76,900</td>
+              <td>Discovery</td>
+              <td>Dec 23</td>
+            </tr>
+            <tr>
+              <th>12</th>
+              <td>Corvid Security</td>
+              <td>NA</td>
+              <td>Priya Shah</td>
+              <td>$71,250</td>
+              <td>Negotiation</td>
+              <td>Nov 18</td>
+            </tr>
+            <tr>
+              <th>13</th>
+              <td>Larkspur Foods</td>
+              <td>LATAM</td>
+              <td>Ana Costa</td>
+              <td>$64,000</td>
+              <td>Proposal</td>
+              <td>Dec 09</td>
+            </tr>
+            <tr>
+              <th>14</th>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr>
+              <th>15</th>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </canvas>
+    <script type="module">
+      import vertexSource from './fullscreen.vert.glsl' with { type: 'text' };
+      import pageSource from './page.frag.glsl' with { type: 'text' };
+      import sweepSource from './sweep.frag.glsl' with { type: 'text' };
+
+      const $ = id => document.getElementById(id);
+      const clamp = x => Math.max(0, Math.min(1, x));
+      const smoothstep = x => x * x * (3 - 2 * x);
+      const DIRECTIONS = { ltr: [1, 0], rtl: [-1, 0], ttb: [0, 1], btt: [0, -1] };
+      // Original Glimm preset coefficients (precomputed cosine fits).
+      const PALETTES = {
+        spectrum: { a: [0.74, 0.72, 0.76], b: [0.5, 0.52, 0.48], c: [1, 1, 1], d: [0.92, 0.25, 0.58] },
+        prism: {
+          a: [0.36845928, 0.488124771, 0.90386922],
+          b: [0.385492651, 0.270283825, 0.080162431],
+          c: [0.5, 0.5, 0.5],
+          d: [0.494217846, 0.069453592, 0.776817805],
+        },
+        berry: {
+          a: [0.899361034, 0.181493593, 0.607379312],
+          b: [0.093007252, 0.054702804, 0.227427067],
+          c: [0.5, 0.5, 0.5],
+          d: [0.935486238, 0.280993929, 0.512284906],
+        },
+        lagoon: {
+          a: [0.049566058, 0.659882221, 0.679562107],
+          b: [0.066862647, 0.142199492, 0.329338948],
+          c: [0.5, 0.5, 0.5],
+          d: [0.30502285, 0.611277736, 0.880901532],
+        },
+        citrus: {
+          a: [0.606934155, 0.660244535, 0.245618649],
+          b: [0.460066729, 0.156284789, 0.283303933],
+          c: [0.5, 0.5, 0.5],
+          d: [0.641719489, 0.861271092, 0.208100438],
+        },
+        azure: {
+          a: [0.209091519, 0.547339738, 0.934544293],
+          b: [0.232518186, 0.178038915, 0.066382801],
+          c: [0.5, 0.5, 0.5],
+          d: [0.400683375, 0.004680656, 0.692724867],
+        },
+        ember: {
+          a: [1, 0.4900078, 0.151710931],
+          b: [0, 0.255745816, 0.153941212],
+          c: [0.5, 0.5, 0.5],
+          d: [0, 0.963208749, 0.452718869],
+        },
+      };
+
+      // Original Glimm axis projection: stable cross-axis orientation in both coordinate systems.
+      function project(dir, w, h) {
+        let perp = [-dir[1], dir[0]];
+        if (perp[0] < 0 || (perp[0] === 0 && perp[1] < 0)) perp = perp.map(x => -x);
+        const range = ([x, y]) => {
+          const values = [0, w * x, h * y, w * x + h * y];
+          const min = Math.min(...values);
+          return [min, Math.max(1e-6, Math.max(...values) - min)];
+        };
+        return { dir, perp, axis: range(dir), cross: range(perp) };
+      }
+
+      // Compile a program and expose its active uniforms by name.
+      function program(gl, fragment) {
+        const compile = (type, source) => {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+          return shader;
+        };
+        const vertex = compile(gl.VERTEX_SHADER, vertexSource);
+        const pixel = compile(gl.FRAGMENT_SHADER, fragment);
+        const handle = gl.createProgram();
+        gl.attachShader(handle, vertex);
+        gl.attachShader(handle, pixel);
+        gl.linkProgram(handle);
+        gl.deleteShader(vertex);
+        gl.deleteShader(pixel);
+        if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(handle));
+        const uniforms = Object.fromEntries(
+          Array.from({ length: gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) }, (_, i) => {
+            const { name } = gl.getActiveUniform(handle, i);
+            return [name, gl.getUniformLocation(handle, name)];
+          }),
+        );
+        return { handle, uniforms };
+      }
+
+      class LiveSweep {
+        #canvas;
+        #page;
+        #gl;
+        #warp;
+        #band;
+        #texture;
+        #vao;
+        #buffer;
+        #observer;
+        #textureWidth = 0;
+        #textureHeight = 0;
+        #ready = false;
+        #frame = 0;
+        #animation = null;
+        #clock = performance.now();
+        #hue = Math.random() * 0.4;
+
+        constructor(canvas, page) {
+          this.#canvas = canvas;
+          this.#page = page;
+          const gl = (this.#gl = canvas.getContext('webgl2', {
+            alpha: true,
+            antialias: false,
+            premultipliedAlpha: true,
+          }));
+          if (!gl || typeof gl.texElementSubImage2D !== 'function')
+            throw new Error('WebGL 2 HTML-in-Canvas is unavailable.');
+          this.#warp = program(gl, pageSource);
+          this.#band = program(gl, sweepSource);
+          this.#vao = gl.createVertexArray();
+          gl.bindVertexArray(this.#vao);
+          this.#buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          for (const p of [this.#warp, this.#band]) {
+            const location = gl.getAttribLocation(p.handle, 'aPos');
+            gl.enableVertexAttribArray(location);
+            gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+          }
+          this.#texture = gl.createTexture();
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.#texture);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.useProgram(this.#warp.handle);
+          gl.uniform1i(this.#warp.uniforms.uPage, 0);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          // The live drawable is uploaded only when the browser paints it.
+          canvas.addEventListener('paint', () => this.#guard(() => this.#upload()));
+          canvas.addEventListener('webglcontextlost', () => {
+            cancelAnimationFrame(this.#frame);
+            this.#animation = null;
+            this.#ready = false;
+            console.error('Glimm sweep: WebGL context lost');
+          });
+          this.#observer = new ResizeObserver(() => this.#guard(() => this.#resize()));
+          this.#observer.observe(canvas);
+          this.#resize();
+        }
+
+        #guard(fn) {
+          try {
+            fn();
+          } catch (error) {
+            cancelAnimationFrame(this.#frame);
+            this.#frame = 0;
+            this.#animation = null;
+            console.error('Glimm sweep:', error);
+          }
+        }
+
+        #resize() {
+          const c = this.#canvas,
+            dpr = Math.min(devicePixelRatio, 2);
+          const w = Math.max(1, Math.round(c.clientWidth * dpr));
+          const h = Math.max(1, Math.round(c.clientHeight * dpr));
+          if (c.width !== w || c.height !== h) {
+            c.width = w;
+            c.height = h;
+          }
+          c.requestPaint();
+        }
+
+        #upload() {
+          const gl = this.#gl,
+            c = this.#canvas;
+          const size = c.getElementImageDefaultSize(this.#page);
+          const w = Math.ceil(size.width),
+            h = Math.ceil(size.height);
+          if (w < 1 || h < 1) return;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.#texture);
+          if (w !== this.#textureWidth || h !== this.#textureHeight) {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+            this.#textureWidth = w;
+            this.#textureHeight = h;
+          }
+          gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.#page);
+          const error = gl.getError();
+          if (error !== gl.NO_ERROR) throw new Error(`HTML texture upload failed: 0x${error.toString(16)}`);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          c.updateElementGeometry(this.#page, { canvasTransform: new DOMMatrix() });
+          this.#ready = true;
+          this.#draw(performance.now());
+        }
+
+        #set(p, values) {
+          const gl = this.#gl;
+          gl.useProgram(p.handle);
+          for (const [name, value] of Object.entries(values)) {
+            const location = p.uniforms[name];
+            if (typeof value === 'number') gl.uniform1f(location, value);
+            else if (value.length === 2) gl.uniform2fv(location, value);
+            else if (value.length === 3) gl.uniform3fv(location, value);
+            else if (value.length === 4) gl.uniform4fv(location, value);
+          }
+        }
+
+        #draw(now) {
+          if (!this.#ready || this.#gl.isContextLost()) return;
+          const gl = this.#gl,
+            c = this.#canvas,
+            a = this.#animation;
+          const w = c.clientWidth,
+            h = c.clientHeight;
+          if (!w || !h) return;
+          gl.viewport(0, 0, c.width, c.height);
+          gl.bindVertexArray(this.#vao);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.#texture);
+          gl.disable(gl.BLEND);
+          if (!a) {
+            this.#set(this.#warp, { uActive: 0 });
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            return;
+          }
+          const elapsed = Math.max(0, now - a.start);
+          const t = clamp(elapsed / a.duration);
+          // Original GlimmScope burst phase; no gather, no commit, no frozen page.
+          const progress = 0.08 + 0.92 * (1 - (1 - t) ** 2.4);
+          const strength = (1 - t) ** 1.2 * smoothstep(clamp(elapsed / 140));
+          const ring = strength * smoothstep(clamp(elapsed / 120));
+          const tightness = 28,
+            margin = Math.max(0.2, Math.sqrt(4.6 / tightness));
+          const start = -margin,
+            end = 1 + margin + a.curve;
+          const travel = start + (end - start) * progress;
+          const dir = DIRECTIONS[a.direction];
+          const css = project(dir, w, h);
+          const gpu = project([dir[0], -dir[1]], c.width, c.height);
+          const scale = Math.min(1, Math.max(0.25, Math.min(w, h) / 600)) * a.intensity;
+          // Pass 1: live DOM, deformed by the exact crest/trough and blur math from the HAR.
+          this.#set(this.#warp, {
+            uActive: 1,
+            uRes: [w, h],
+            uDpr: c.width / w,
+            uDir: css.dir,
+            uPerp: css.perp,
+            uFrame: [...css.axis, ...css.cross],
+            uScale: scale,
+            uFront: travel * css.axis[1],
+            uWidth: (0.5 * css.axis[1]) / Math.sqrt(tightness),
+            uRing: ring,
+            uCurve: a.curve,
+            uSpan: 1,
+            uCenter: 0.5,
+          });
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          // Pass 2: original premultiplied iridescent band on the deformed page.
+          gl.enable(gl.BLEND);
+          this.#set(this.#band, {
+            uRes: [c.width, c.height],
+            uFeather: (Math.min(24, 0.15 * Math.min(w, h)) * c.width) / w,
+            uTime: (now - this.#clock) / 1000,
+            uProgress: progress,
+            uAlpha: strength * 1.1,
+            uBandTight: tightness,
+            uPosStart: start,
+            uPosEnd: end,
+            uHueShift: this.#hue,
+            uDirV: gpu.dir,
+            uPerpV: gpu.perp,
+            uAxisRange: gpu.axis,
+            uCrossRange: gpu.cross,
+            uVertical: Math.abs(dir[1]),
+            uWaveAmount: 0,
+            uRippleAmount: 1,
+            uWaveSpeed: 1,
+            uBrightness: 1.15,
+            uSwellAmount: 0.15,
+            uCurve: a.curve,
+            uSpan: 1,
+            uCenter: 0.5,
+            uPalA: a.palette.a,
+            uPalB: a.palette.b,
+            uPalC: a.palette.c,
+            uPalD: a.palette.d,
+          });
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.disable(gl.BLEND);
+        }
+
+        play({ direction, duration, intensity, curve, palette }) {
+          cancelAnimationFrame(this.#frame);
+          if (!this.#ready) {
+            console.error('Glimm sweep: live HTML texture is not ready');
+            return;
+          }
+          this.#animation = { direction, duration, intensity, curve, palette, start: performance.now() };
+          const tick = now =>
+            this.#guard(() => {
+              if (now - this.#animation.start >= duration) {
+                this.stop();
+                return;
+              }
+              this.#draw(now);
+              this.#frame = requestAnimationFrame(tick);
+            });
+          this.#frame = requestAnimationFrame(tick);
+        }
+
+        stop() {
+          cancelAnimationFrame(this.#frame);
+          this.#frame = 0;
+          this.#animation = null;
+          this.#draw(performance.now());
+        }
+      }
+
+      try {
+        const sweep = new LiveSweep($('canvas'), $('page'));
+        $('play').addEventListener('click', () => {
+          try {
+            if (
+              !['duration', 'intensity', 'curve'].every(
+                id => $(id).validity.valid && Number.isFinite($(id).valueAsNumber),
+              )
+            ) {
+              throw new Error('Invalid animation parameters');
+            }
+            sweep.play({
+              direction: $('direction').value,
+              duration: $('duration').valueAsNumber,
+              intensity: $('intensity').valueAsNumber,
+              curve: $('curve').valueAsNumber,
+              palette: PALETTES[$('palette').value],
+            });
+          } catch (error) {
+            console.error('Glimm sweep:', error);
+          }
+        });
+        $('stop').addEventListener('click', () => {
+          try {
+            sweep.stop();
+          } catch (error) {
+            console.error('Glimm sweep:', error);
+          }
+        });
+      } catch (error) {
+        console.error('Glimm sweep:', error);
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,617 @@
+<!doctype html>
+<!--
+  This demo doesn't utilize scroll snapping because it
+   introduces jerky/jittery animation.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Number reels — WebGPU infinite scroll</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --reel-width: 80px;
+        --reel-height: 160px;
+        --reel-gap: 8px;
+        --reel-count: 3;
+        --scene-width: calc(var(--reel-count) * var(--reel-width) + (var(--reel-count) - 1) * var(--reel-gap));
+        --item-height: 50px;
+        --paper: #f7f4eb;
+        font-family: system-ui, sans-serif;
+        background: #e8e6e1;
+        color: #332e28;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 24px;
+        overscroll-behavior: none;
+      }
+      .reels {
+        position: relative;
+        inline-size: var(--scene-width);
+        block-size: var(--reel-height);
+      }
+      canvas {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        touch-action: pan-y;
+      }
+      .reel {
+        position: relative;
+        flex: 0 0 var(--reel-width);
+        min-inline-size: 0;
+        block-size: 100%;
+        background: var(--paper);
+        overflow: clip;
+      }
+      /* CSS owns all reel sizes, gaps and positions. */
+      .drawable-row {
+        inline-size: var(--scene-width);
+        block-size: var(--source-height, 250px);
+      }
+      .reel-layout {
+        position: relative;
+        display: flex;
+        gap: var(--reel-gap);
+        justify-content: center;
+        inline-size: 100%;
+        block-size: 100%;
+      }
+      .scrollport {
+        inline-size: 100%;
+        min-inline-size: 0;
+        block-size: 100%;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        overflow-anchor: none;
+        touch-action: pan-y;
+        background: var(--paper);
+        user-select: none;
+      }
+      .numbers {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .numbers li {
+        inline-size: 100%;
+        block-size: var(--item-height);
+        display: grid;
+        place-items: center;
+        background: var(--paper);
+        border-block-end: 1px solid #d9d4c9;
+        font-size: 30px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+      .controls {
+        inline-size: var(--scene-width);
+        display: grid;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .control-heading {
+        display: flex;
+        justify-content: space-between;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+      input[type='range'] {
+        inline-size: 100%;
+        margin: 0;
+        accent-color: #625748;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": {} }
+    </script>
+  </head>
+  <body>
+    <div class="reels">
+      <canvas content="drawable" width="256" height="160">
+        <div class="drawable-row" drawable>
+          <div class="reel-layout">
+            <div class="reel">
+              <div class="scrollport">
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+              </div>
+            </div>
+            <div class="reel">
+              <div class="scrollport">
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+              </div>
+            </div>
+            <div class="reel">
+              <div class="scrollport">
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </canvas>
+    </div>
+    <div class="controls">
+      <div class="control-heading"><span>Perspective</span><output id="distance">∞</output></div>
+      <input id="perspective" type="range" min="0" max="100" step="1" value="0" />
+    </div>
+    <script type="module">
+      const ITEM_HEIGHT = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--item-height'));
+      const NUMBER_COUNT = 10;
+      const CIRCUMFERENCE = ITEM_HEIGHT * NUMBER_COUNT;
+      // Exactly ten numbers per physical revolution, at every perspective.
+      const RADIUS = CIRCUMFERENCE / (2 * Math.PI);
+      const slider = document.querySelector('#perspective');
+      const distance = document.querySelector('#distance');
+      const container = document.querySelector('.reels');
+      const canvas = container.querySelector('canvas');
+      const row = canvas.querySelector('.drawable-row');
+      const layout = row.querySelector('.reel-layout');
+      const viewSize = () => ({ width: container.clientWidth, height: container.clientHeight });
+      const perspective = () => slider.valueAsNumber / 100;
+      const endAngle = k => Math.acos(k / (1 + k));
+      const sourceHeight = k => 2 * RADIUS * endAngle(k);
+      // One camera at X=0, on the middle reel's horizontal centerline.
+      // All coordinates are in CSS pixels, with unit magnification at the front plane.
+      const halfHeight = k => RADIUS / Math.sqrt(1 + 2 * k);
+      const MAX_REELS = 32;
+
+      // Uniform layout: two vec4<f32> headers followed by 32 vec4<f32>
+      // entries (16-byte stride as required for arrays in uniform buffers).
+      const UNIFORM_FLOATS = 8 + MAX_REELS * 4;
+      const shaderSource = `
+    struct Params {
+      camera: vec4<f32>, // perspective, end angle, radius, arc scale
+      view: vec4<f32>,   // CSS width, CSS height, reel count, unused
+      bounds: array<vec4<f32>, ${MAX_REELS}>,
+    }
+    @group(0) @binding(0) var<uniform> params: Params;
+    @group(0) @binding(1) var htmlTexture: texture_2d<f32>;
+    @group(0) @binding(2) var htmlSampler: sampler;
+    const MAX_TAPS: i32 = 64;
+
+    struct VertexOutput {
+      @builtin(position) position: vec4<f32>,
+      @location(0) uv: vec2<f32>,
+    }
+    @vertex fn vs(@builtin(vertex_index) index: u32) -> VertexOutput {
+      let p = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
+      var vertexResult: VertexOutput;
+      vertexResult.position = vec4<f32>(p * 2.0 - vec2<f32>(1.0), 0.0, 1.0);
+      // NDC +Y is up; DOM texture coordinates start at the top left.
+      vertexResult.uv = vec2<f32>(p.x, 1.0 - p.y);
+      return vertexResult;
+    }
+
+    fn depth(theta: f32) -> f32 {
+      let h = sin(theta * 0.5);
+      return 1.0 + 2.0 * params.camera.x * h * h;
+    }
+
+    fn angleAt(y: f32) -> f32 {
+      let k = params.camera.x;
+      let limit = inverseSqrt(1.0 + 2.0*k);
+      let q = clamp((y-0.5)*params.view.y/params.camera.z, -limit, limit);
+      let qk = q*k;
+      let theta = asin(clamp(q*(1.0+k)*inverseSqrt(1.0+qk*qk), -1.0, 1.0)) - atan(qk);
+      return clamp(theta, -params.camera.y, params.camera.y);
+    }
+
+    fn samplePaper(theta: f32, pixelWidth: f32, uvX: f32) -> vec4<f32> {
+      let d = depth(theta);
+      let x = 0.5 + (uvX-0.5)*d;
+      let texSize = vec2<f32>(textureDimensions(htmlTexture, 0));
+      let y = clamp(0.5 + theta/(2.0*params.camera.y)*params.camera.w,
+                    0.5/texSize.y, 1.0-0.5/texSize.y);
+      let footprint = max(pixelWidth*d, 1e-8);
+      let lo = x-0.5*footprint;
+      let hi = x+0.5*footprint;
+      var result = vec4<f32>(0.0);
+      for (var i = 0; i < ${MAX_REELS}; i++) {
+        if (i >= i32(params.view.z)) { break; }
+        let bounds = params.bounds[i].xy;
+        let a = max(lo,bounds.x);
+        let b = min(hi,bounds.y);
+        if (b <= a) { continue; }
+        // Identical single-coverage AA and within-reel bilinear clamping
+        // to v4. Never sample transparent gap texels.
+        let coverage = (b-a)/footprint;
+        let first = (ceil(bounds.x*texSize.x-0.0001)+0.5)/texSize.x;
+        let last = (floor(bounds.y*texSize.x+0.0001)-0.5)/texSize.x;
+        var sx = 0.5*(bounds.x+bounds.y);
+        if (first <= last) { sx = clamp(0.5*(a+b),first,last); }
+        let rgb = textureSampleLevel(htmlTexture, htmlSampler, vec2<f32>(sx,y),0.0).rgb;
+        result += vec4<f32>(rgb*coverage,coverage);
+      }
+      return result;
+    }
+
+    @fragment fn fs(input: VertexOutput) -> @location(0) vec4<f32> {
+      let uv = input.uv;
+      // Evaluate derivatives in uniform control flow, before any early exit.
+      let pixelWidth = fwidth(uv.x);
+      let halfPixel = 0.5*fwidth(uv.y);
+      let extent = params.camera.z*inverseSqrt(1.0+2.0*params.camera.x)/params.view.y;
+      let lo = max(uv.y-halfPixel,0.5-extent);
+      let hi = min(uv.y+halfPixel,0.5+extent);
+      if (hi <= lo) { return vec4<f32>(0.0); }
+      let yCoverage = clamp((hi-lo)/(2.0*halfPixel),0.0,1.0);
+      let a = angleAt(lo);
+      let b = angleAt(hi);
+      let span = (b-a)/(2.0*params.camera.y)*params.camera.w*f32(textureDimensions(htmlTexture,0).y);
+      let lateralSpan = abs(depth(a)-depth(b))*abs(uv.x-0.5)/pixelWidth;
+      let taps = clamp(i32(ceil(max(span,lateralSpan)*2.0)),1,MAX_TAPS);
+      var result = vec4<f32>(0.0);
+      for (var i = 0; i < taps; i++) {
+        let sy = mix(lo,hi,(f32(i)+0.5)/f32(taps));
+        result += samplePaper(angleAt(sy),pixelWidth,uv.x);
+      }
+      return result * (yCoverage/f32(taps)); // premultiplied RGBA
+    }
+  `;
+
+      // A reel owns its HTML scroll state and provides its CSS bounds.
+      // The entire flex row is uploaded once, not once per reel.
+      class Reel {
+        constructor(scrollport) {
+          this.scrollport = scrollport;
+          // Three identical sequences are declared directly in HTML.
+          // The middle sequence determines the native scroll cycle.
+          this.list = scrollport.children[1];
+          this.surface = scrollport.parentElement;
+          scrollport.addEventListener(
+            'scroll',
+            () => {
+              this.wrap();
+              requestPaint();
+            },
+            { passive: true },
+          );
+        }
+        center() {
+          const sc = this.scrollport;
+          return sc.scrollTop + sc.clientHeight / 2;
+        }
+        setCenter(center) {
+          const sc = this.scrollport;
+          sc.scrollTop = center - sc.clientHeight / 2;
+          this.wrap();
+        }
+        initialize() {
+          // Start on number 1, centered in the projected reel.
+          this.setCenter(this.list.offsetHeight + ITEM_HEIGHT / 2);
+        }
+        wrap() {
+          const scroller = this.scrollport;
+          const cycle = this.list.offsetHeight;
+          const top = scroller.scrollTop;
+          if (cycle <= 0) return;
+
+          // Same scrollTop-based wrap as infinite-scroll.html.
+          // Preserve the overshoot in both directions, not just the item index.
+          if (top < cycle || top >= 2 * cycle) {
+            scroller.scrollTop = cycle + (((top % cycle) + cycle) % cycle);
+          }
+        }
+        // offsetLeft/offsetWidth are layout-space measurements, unaffected by
+        // the registered canvas transform. CSS remains the layout authority.
+        measure(viewWidth) {
+          const el = this.surface;
+          const left = el.offsetLeft,
+            width = el.offsetWidth;
+          return { left: left / viewWidth, right: (left + width) / viewWidth };
+        }
+      }
+
+      function requestPaint() {
+        try {
+          canvas.requestPaint();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      async function start() {
+        if (!navigator.gpu) throw new Error('WebGPU requires a secure context and a supported browser.');
+        if (
+          typeof canvas.getElementImageDefaultSize !== 'function' ||
+          typeof canvas.requestPaint !== 'function' ||
+          typeof canvas.updateElementGeometry !== 'function'
+        )
+          throw new Error('Current HTML-in-Canvas API required (Chrome 157+).');
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) throw new Error('No WebGPU adapter available.');
+        const device = await adapter.requestDevice();
+        device.addEventListener('uncapturederror', event => console.error('WebGPU:', event.error));
+        let stopped = false;
+        device.lost.then(info => {
+          stopped = true;
+          console.error('WebGPU device lost:', info.message);
+        });
+        if (typeof device.queue.drawElementImageToTexture !== 'function')
+          throw new Error('Current WebGPU HTML-in-Canvas upload API required.');
+        const context = canvas.getContext('webgpu');
+        if (!context) throw new Error('WebGPU context creation failed.');
+        const format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({ device, format, alphaMode: 'premultiplied', colorSpace: 'srgb' });
+        const shader = device.createShaderModule({ label: 'Cylindrical HTML distortion', code: shaderSource });
+        const compilation = await shader.getCompilationInfo();
+        for (const message of compilation.messages) {
+          if (message.type === 'error') console.error(`WGSL ${message.lineNum}:${message.linePos}: ${message.message}`);
+          else if (message.type === 'warning') console.warn(message.message);
+        }
+        if (compilation.messages.some(m => m.type === 'error')) throw new Error('WGSL compilation failed.');
+        const pipeline = await device.createRenderPipelineAsync({
+          label: 'Shared cylindrical projection',
+          layout: 'auto',
+          vertex: { module: shader, entryPoint: 'vs' },
+          fragment: { module: shader, entryPoint: 'fs', targets: [{ format }] },
+          primitive: { topology: 'triangle-list' },
+        });
+        const uniformBuffer = device.createBuffer({
+          label: 'Camera and reel bounds',
+          size: UNIFORM_FLOATS * 4,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const uniforms = new Float32Array(UNIFORM_FLOATS);
+        const sampler = device.createSampler({
+          addressModeU: 'clamp-to-edge',
+          addressModeV: 'clamp-to-edge',
+          minFilter: 'linear',
+          magFilter: 'linear',
+        });
+        const reels = Array.from(layout.querySelectorAll('.scrollport'), sc => new Reel(sc));
+        if (reels.length > MAX_REELS) throw new Error(`At most ${MAX_REELS} reels are supported`);
+        row.style.setProperty('--source-height', `${sourceHeight(0)}px`);
+        let texture,
+          bindGroup,
+          textureWidth = 0,
+          textureHeight = 0;
+        let retries = 0,
+          retryFrame = 0,
+          lastGeometry = '';
+
+        canvas.onpaint = () => {
+          if (stopped) return;
+          try {
+            const k = perspective(),
+              { width: viewWidth, height: viewHeight } = viewSize();
+            if (!viewWidth || !viewHeight) return;
+            const layoutHeight = parseFloat(getComputedStyle(row).blockSize);
+            const size = canvas.getElementImageDefaultSize(row);
+            const width = Math.ceil(size.width),
+              height = Math.ceil(size.height);
+            if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
+              throw new Error(`Invalid row drawable size: ${size.width} × ${size.height}`);
+            if (width !== textureWidth || height !== textureHeight) {
+              const nextTexture = device.createTexture({
+                label: 'CSS flex row',
+                size: { width, height },
+                format: 'rgba8unorm',
+                usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+              });
+              const nextBindGroup = device.createBindGroup({
+                layout: pipeline.getBindGroupLayout(0),
+                entries: [
+                  { binding: 0, resource: { buffer: uniformBuffer } },
+                  { binding: 1, resource: nextTexture.createView() },
+                  { binding: 2, resource: sampler },
+                ],
+              });
+              texture?.destroy();
+              texture = nextTexture;
+              bindGroup = nextBindGroup;
+              textureWidth = width;
+              textureHeight = height;
+            }
+            // One native DOM upload; no canvas readback or intermediate bitmap.
+            device.queue.drawElementImageToTexture(
+              { source: row },
+              { texture, size: { width, height }, colorSpace: 'srgb', premultipliedAlpha: false },
+            );
+            const bounds = reels.map(reel => reel.measure(viewWidth));
+            uniforms.set([
+              k,
+              endAngle(k),
+              RADIUS,
+              sourceHeight(k) / layoutHeight,
+              viewWidth,
+              viewHeight,
+              bounds.length,
+              0,
+            ]);
+            bounds.forEach((b, i) => uniforms.set([b.left, b.right, 0, 0], 8 + i * 4));
+            device.queue.writeBuffer(uniformBuffer, 0, uniforms);
+            // The render attachment is acquired fresh for each paint event.
+            const encoder = device.createCommandEncoder();
+            const pass = encoder.beginRenderPass({
+              colorAttachments: [
+                {
+                  view: context.getCurrentTexture().createView(),
+                  clearValue: { r: 0, g: 0, b: 0, a: 0 },
+                  loadOp: 'clear',
+                  storeOp: 'store',
+                },
+              ],
+            });
+            pass.setPipeline(pipeline);
+            pass.setBindGroup(0, bindGroup);
+            pass.draw(3);
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+
+            // Register a single affine hit-test transform for the drawable row.
+            // The native scrollports retain their own CSS layout and scroll state.
+            // As before, the nonlinear projected silhouette cannot be represented
+            // exactly by this DOMMatrix at finite perspective.
+            const geometryKey = `${k}:${viewWidth}:${viewHeight}:${layoutHeight}`;
+            if (lastGeometry !== geometryKey) {
+              const top = viewHeight / 2 - halfHeight(k);
+              const transform = new DOMMatrix().translate(0, top).scale(1, (2 * halfHeight(k)) / layoutHeight);
+              canvas.updateElementGeometry(row, { canvasTransform: transform });
+              lastGeometry = geometryKey;
+            }
+            retries = 0;
+            if (retryFrame) cancelAnimationFrame(retryFrame);
+            retryFrame = 0;
+          } catch (error) {
+            if (retries === 0 || retries === 120) console.error('CSS-layout reels:', error);
+            if (retries++ < 120 && !retryFrame)
+              retryFrame = requestAnimationFrame(() => {
+                retryFrame = 0;
+                requestPaint();
+              });
+          }
+        };
+        const resize = (w, h) => {
+          if (!w || !h) return;
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          requestPaint();
+        };
+        new ResizeObserver(([entry]) => {
+          try {
+            const [{ inlineSize, blockSize }] = entry.devicePixelContentBoxSize;
+            resize(inlineSize, blockSize);
+          } catch (error) {
+            console.error(error);
+          }
+        }).observe(canvas, { box: 'device-pixel-content-box' });
+        const { width, height } = viewSize();
+        resize(Math.round(width * devicePixelRatio), Math.round(height * devicePixelRatio));
+        requestAnimationFrame(() => {
+          for (const reel of reels) reel.initialize();
+          requestPaint();
+        });
+        slider.addEventListener('input', () => {
+          const k = perspective();
+          distance.value = k === 0 ? '∞' : `${(1 / k).toFixed(2)} R`;
+          const centers = reels.map(reel => reel.center());
+          row.style.setProperty('--source-height', `${sourceHeight(k)}px`);
+          reels.forEach((reel, i) => reel.setCenter(centers[i]));
+          retries = 0;
+          requestPaint();
+        });
+      }
+      start().catch(error => console.error(error));
+    </script>
+  </body>
+</html>

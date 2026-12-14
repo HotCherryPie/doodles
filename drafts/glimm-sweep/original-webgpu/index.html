@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glimm · live HTML sweep · WebGPU</title>
+
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+      }
+      canvas {
+        display: block;
+        width: min(100%, 920px);
+        height: 480px;
+      }
+      #page {
+        width: 100%;
+        height: 100%;
+        background: white;
+        overflow: clip;
+      }
+      table {
+        width: 100%;
+        height: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 4px 8px;
+      }
+      th {
+        background: #f5f5f5;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-block: 12px;
+      }
+      input[type='number'] {
+        width: 5em;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Live HTML sweep · WebGPU</h1>
+    <div class="controls">
+      <button type="button" id="play">Play sweep</button>
+      <button type="button" id="stop">Stop</button>
+      <label
+        >Palette
+        <select id="palette">
+          <option value="spectrum">Spectrum</option>
+          <option value="prism">Prism</option>
+          <option value="berry">Berry</option>
+          <option value="lagoon">Lagoon</option>
+          <option value="citrus">Citrus</option>
+          <option value="azure">Azure</option>
+          <option value="ember">Ember</option>
+        </select>
+      </label>
+      <label
+        >Direction
+        <select id="direction">
+          <option value="btt">Bottom to top</option>
+          <option value="ttb">Top to bottom</option>
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </select>
+      </label>
+      <label>Duration (ms) <input id="duration" type="number" min="500" max="4000" step="100" value="2700" /></label>
+      <label>Distortion <input id="intensity" type="number" min="0" max="2" step="0.1" value="1" /></label>
+      <label>Curvature <input id="curve" type="number" min="0" max="0.3" step="0.01" value="0.12" /></label>
+    </div>
+
+    <canvas id="canvas" content="drawable">
+      <div id="page" drawable>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>A</th>
+              <th>B</th>
+              <th>C</th>
+              <th>D</th>
+              <th>E</th>
+              <th>F</th>
+            </tr>
+            <tr>
+              <th>1</th>
+              <th>Account</th>
+              <th>Region</th>
+              <th>Owner</th>
+              <th>Deal size</th>
+              <th>Stage</th>
+              <th>Close date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>2</th>
+              <td>Northwind Labs</td>
+              <td>EMEA</td>
+              <td>Sara Lind</td>
+              <td>$184,000</td>
+              <td>Negotiation</td>
+              <td>Nov 14</td>
+            </tr>
+            <tr>
+              <th>3</th>
+              <td>Halcyon Health</td>
+              <td>NA</td>
+              <td>Marcus Ode</td>
+              <td>$162,500</td>
+              <td>Proposal</td>
+              <td>Dec 02</td>
+            </tr>
+            <tr>
+              <th>4</th>
+              <td>Brightline Freight</td>
+              <td>NA</td>
+              <td>Priya Shah</td>
+              <td>$148,000</td>
+              <td>Won</td>
+              <td>Oct 28</td>
+            </tr>
+            <tr>
+              <th>5</th>
+              <td>Kestrel Bank</td>
+              <td>APAC</td>
+              <td>Jun Park</td>
+              <td>$131,200</td>
+              <td>Negotiation</td>
+              <td>Nov 21</td>
+            </tr>
+            <tr>
+              <th>6</th>
+              <td>Morrow &amp; Finch</td>
+              <td>EMEA</td>
+              <td>Sara Lind</td>
+              <td>$118,750</td>
+              <td>Discovery</td>
+              <td>Dec 19</td>
+            </tr>
+            <tr>
+              <th>7</th>
+              <td>Atlas Robotics</td>
+              <td>NA</td>
+              <td>Leo Brandt</td>
+              <td>$104,000</td>
+              <td>Proposal</td>
+              <td>Dec 05</td>
+            </tr>
+            <tr>
+              <th>8</th>
+              <td>Tidewater Energy</td>
+              <td>LATAM</td>
+              <td>Ana Costa</td>
+              <td>$97,400</td>
+              <td>Negotiation</td>
+              <td>Nov 30</td>
+            </tr>
+            <tr>
+              <th>9</th>
+              <td>Pinecrest Schools</td>
+              <td>NA</td>
+              <td>Marcus Ode</td>
+              <td>$88,000</td>
+              <td>Won</td>
+              <td>Oct 24</td>
+            </tr>
+            <tr>
+              <th>10</th>
+              <td>Solace Insurance</td>
+              <td>EMEA</td>
+              <td>Tom Becker</td>
+              <td>$83,600</td>
+              <td>Proposal</td>
+              <td>Dec 11</td>
+            </tr>
+            <tr>
+              <th>11</th>
+              <td>Vela Mobility</td>
+              <td>APAC</td>
+              <td>Jun Park</td>
+              <td>$76,900</td>
+              <td>Discovery</td>
+              <td>Dec 23</td>
+            </tr>
+            <tr>
+              <th>12</th>
+              <td>Corvid Security</td>
+              <td>NA</td>
+              <td>Priya Shah</td>
+              <td>$71,250</td>
+              <td>Negotiation</td>
+              <td>Nov 18</td>
+            </tr>
+            <tr>
+              <th>13</th>
+              <td>Larkspur Foods</td>
+              <td>LATAM</td>
+              <td>Ana Costa</td>
+              <td>$64,000</td>
+              <td>Proposal</td>
+              <td>Dec 09</td>
+            </tr>
+            <tr>
+              <th>14</th>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr>
+              <th>15</th>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </canvas>
+
+    <script type="module">
+      import fullscreenSource from './fullscreen.wgsl' with { type: 'text' };
+      import pageSource from './page.wgsl' with { type: 'text' };
+      import sweepSource from './sweep.wgsl' with { type: 'text' };
+      import mipSource from './mipmap.wgsl' with { type: 'text' };
+
+      const $ = id => document.getElementById(id);
+      const clamp = x => Math.max(0, Math.min(1, x));
+      const smoothstep = x => x * x * (3 - 2 * x);
+      const DIRECTIONS = { ltr: [1, 0], rtl: [-1, 0], ttb: [0, 1], btt: [0, -1] };
+      const PALETTES = {
+        spectrum: { a: [0.74, 0.72, 0.76], b: [0.5, 0.52, 0.48], c: [1, 1, 1], d: [0.92, 0.25, 0.58] },
+        prism: {
+          a: [0.36845928, 0.488124771, 0.90386922],
+          b: [0.385492651, 0.270283825, 0.080162431],
+          c: [0.5, 0.5, 0.5],
+          d: [0.494217846, 0.069453592, 0.776817805],
+        },
+        berry: {
+          a: [0.899361034, 0.181493593, 0.607379312],
+          b: [0.093007252, 0.054702804, 0.227427067],
+          c: [0.5, 0.5, 0.5],
+          d: [0.935486238, 0.280993929, 0.512284906],
+        },
+        lagoon: {
+          a: [0.049566058, 0.659882221, 0.679562107],
+          b: [0.066862647, 0.142199492, 0.329338948],
+          c: [0.5, 0.5, 0.5],
+          d: [0.30502285, 0.611277736, 0.880901532],
+        },
+        citrus: {
+          a: [0.606934155, 0.660244535, 0.245618649],
+          b: [0.460066729, 0.156284789, 0.283303933],
+          c: [0.5, 0.5, 0.5],
+          d: [0.641719489, 0.861271092, 0.208100438],
+        },
+        azure: {
+          a: [0.209091519, 0.547339738, 0.934544293],
+          b: [0.232518186, 0.178038915, 0.066382801],
+          c: [0.5, 0.5, 0.5],
+          d: [0.400683375, 0.004680656, 0.692724867],
+        },
+        ember: {
+          a: [1, 0.4900078, 0.151710931],
+          b: [0, 0.255745816, 0.153941212],
+          c: [0.5, 0.5, 0.5],
+          d: [0, 0.963208749, 0.452718869],
+        },
+      };
+
+      function project(dir, w, h) {
+        let perp = [-dir[1], dir[0]];
+        if (perp[0] < 0 || (perp[0] === 0 && perp[1] < 0)) perp = perp.map(x => -x);
+        const range = ([x, y]) => {
+          const values = [0, w * x, h * y, w * x + h * y];
+          const min = Math.min(...values);
+          return [min, Math.max(1e-6, Math.max(...values) - min)];
+        };
+        return { dir, perp, axis: range(dir), cross: range(perp) };
+      }
+
+      const blendPremultiplied = {
+        color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+        alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+      };
+
+      class LiveSweepWebGPU {
+        #canvas;
+        #page;
+        #device;
+        #context;
+        #format;
+        #pagePipeline;
+        #sweepPipeline;
+        #mipPipeline;
+        #pageSampler;
+        #pageTexture = null;
+        #pageTextureView = null;
+        #pageBindGroup = null;
+        #sweepBindGroup = null;
+        #pageUniforms;
+        #sweepUniforms;
+        #ready = false;
+        #frame = 0;
+        #observer;
+        #animation = null;
+        #clock = performance.now();
+        #hue = Math.random() * 0.4;
+        #textureWidth = 0;
+        #textureHeight = 0;
+        #mipLevelCount = 1;
+
+        static async create(canvas, page) {
+          if (!('gpu' in navigator)) throw new Error('WebGPU is unavailable.');
+          const adapter = await navigator.gpu.requestAdapter();
+          if (!adapter) throw new Error('WebGPU adapter is unavailable.');
+          const device = await adapter.requestDevice();
+          return new LiveSweepWebGPU(canvas, page, device);
+        }
+
+        constructor(canvas, page, device) {
+          this.#canvas = canvas;
+          this.#page = page;
+          this.#device = device;
+          const context = canvas.getContext('webgpu');
+          if (!context) throw new Error('WebGPU canvas context is unavailable.');
+          this.#context = context;
+          this.#format = navigator.gpu.getPreferredCanvasFormat();
+          this.#pageSampler = device.createSampler({
+            magFilter: 'linear',
+            minFilter: 'linear',
+            mipmapFilter: 'linear',
+            addressModeU: 'clamp-to-edge',
+            addressModeV: 'clamp-to-edge',
+          });
+          this.#pageUniforms = device.createBuffer({
+            size: 80,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+          });
+          this.#sweepUniforms = device.createBuffer({
+            size: 176,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+          });
+
+          const fullscreenModule = device.createShaderModule({ code: fullscreenSource });
+          const pageModule = device.createShaderModule({ code: pageSource });
+          const sweepModule = device.createShaderModule({ code: sweepSource });
+          const mipModule = device.createShaderModule({ code: mipSource });
+
+          this.#pagePipeline = device.createRenderPipeline({
+            layout: 'auto',
+            vertex: { module: fullscreenModule, entryPoint: 'vsMain' },
+            fragment: { module: pageModule, entryPoint: 'fsMain', targets: [{ format: this.#format }] },
+            primitive: { topology: 'triangle-strip' },
+          });
+          this.#sweepPipeline = device.createRenderPipeline({
+            layout: 'auto',
+            vertex: { module: fullscreenModule, entryPoint: 'vsMain' },
+            fragment: {
+              module: sweepModule,
+              entryPoint: 'fsMain',
+              targets: [{ format: this.#format, blend: blendPremultiplied }],
+            },
+            primitive: { topology: 'triangle-strip' },
+          });
+          this.#mipPipeline = device.createRenderPipeline({
+            layout: 'auto',
+            vertex: { module: fullscreenModule, entryPoint: 'vsMain' },
+            fragment: { module: mipModule, entryPoint: 'fsMain', targets: [{ format: 'rgba8unorm' }] },
+            primitive: { topology: 'triangle-strip' },
+          });
+
+          device.lost
+            .then(info => console.error('Glimm sweep:', info.message))
+            .catch(error => console.error('Glimm sweep:', error));
+          canvas.addEventListener('paint', () => this.#guard(() => this.#upload()));
+          this.#observer = new ResizeObserver(() => this.#guard(() => this.#resize()));
+          this.#observer.observe(canvas);
+          this.#resize();
+        }
+
+        #guard(fn) {
+          try {
+            fn();
+          } catch (error) {
+            cancelAnimationFrame(this.#frame);
+            this.#frame = 0;
+            this.#animation = null;
+            console.error('Glimm sweep:', error);
+          }
+        }
+
+        #resize() {
+          const dpr = Math.min(devicePixelRatio, 2);
+          const width = Math.max(1, Math.round(this.#canvas.clientWidth * dpr));
+          const height = Math.max(1, Math.round(this.#canvas.clientHeight * dpr));
+          if (this.#canvas.width !== width || this.#canvas.height !== height) {
+            this.#canvas.width = width;
+            this.#canvas.height = height;
+          }
+          this.#context.configure({ device: this.#device, format: this.#format, alphaMode: 'premultiplied' });
+          this.#canvas.requestPaint();
+        }
+
+        #createPageTexture(width, height) {
+          this.#textureWidth = width;
+          this.#textureHeight = height;
+          this.#mipLevelCount = Math.max(1, Math.floor(Math.log2(Math.max(width, height))) + 1);
+          this.#pageTexture = this.#device.createTexture({
+            size: { width, height },
+            format: 'rgba8unorm',
+            mipLevelCount: this.#mipLevelCount,
+            sampleCount: 1,
+            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT,
+          });
+          this.#pageTextureView = this.#pageTexture.createView();
+          this.#pageBindGroup = this.#device.createBindGroup({
+            layout: this.#pagePipeline.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: { buffer: this.#pageUniforms } },
+              { binding: 1, resource: this.#pageTextureView },
+              { binding: 2, resource: this.#pageSampler },
+            ],
+          });
+          this.#sweepBindGroup = this.#device.createBindGroup({
+            layout: this.#sweepPipeline.getBindGroupLayout(0),
+            entries: [{ binding: 0, resource: { buffer: this.#sweepUniforms } }],
+          });
+        }
+
+        #generateMipmaps() {
+          if (!this.#pageTexture || this.#mipLevelCount < 2) return;
+          const encoder = this.#device.createCommandEncoder();
+          for (let level = 1; level < this.#mipLevelCount; level += 1) {
+            const sourceView = this.#pageTexture.createView({ baseMipLevel: level - 1, mipLevelCount: 1 });
+            const targetView = this.#pageTexture.createView({ baseMipLevel: level, mipLevelCount: 1 });
+            const bindGroup = this.#device.createBindGroup({
+              layout: this.#mipPipeline.getBindGroupLayout(0),
+              entries: [
+                { binding: 0, resource: sourceView },
+                { binding: 1, resource: this.#pageSampler },
+              ],
+            });
+            const pass = encoder.beginRenderPass({
+              colorAttachments: [
+                {
+                  view: targetView,
+                  clearValue: { r: 0, g: 0, b: 0, a: 0 },
+                  loadOp: 'clear',
+                  storeOp: 'store',
+                },
+              ],
+            });
+            pass.setPipeline(this.#mipPipeline);
+            pass.setBindGroup(0, bindGroup);
+            pass.draw(4);
+            pass.end();
+          }
+          this.#device.queue.submit([encoder.finish()]);
+        }
+
+        #upload() {
+          const size = this.#canvas.getElementImageDefaultSize(this.#page);
+          const width = Math.ceil(size.width);
+          const height = Math.ceil(size.height);
+          if (width < 1 || height < 1) return;
+          if (!this.#pageTexture || width !== this.#textureWidth || height !== this.#textureHeight) {
+            this.#createPageTexture(width, height);
+          }
+          this.#device.queue.drawElementImageToTexture({ source: this.#page }, { texture: this.#pageTexture });
+          this.#generateMipmaps();
+          this.#canvas.updateElementGeometry(this.#page, { canvasTransform: new DOMMatrix() });
+          this.#ready = true;
+          this.#draw(performance.now());
+        }
+
+        #writePageUniforms(values) {
+          const data = new Float32Array(20);
+          data.set(values.resDpr, 0);
+          data.set(values.dirPerp, 4);
+          data.set(values.frame, 8);
+          data.set(values.effect, 12);
+          data.set(values.shape, 16);
+          this.#device.queue.writeBuffer(this.#pageUniforms, 0, data);
+        }
+
+        #writeSweepUniforms(values) {
+          const data = new Float32Array(44);
+          data.set(values.resFeatherTime, 0);
+          data.set(values.progressAlphaTightStart, 4);
+          data.set(values.posEndHueVerticalWave, 8);
+          data.set(values.rippleSpeedBrightSwell, 12);
+          data.set(values.shape, 16);
+          data.set(values.dirPerp, 20);
+          data.set(values.axisCrossRange, 24);
+          data.set([...values.palA, 0], 28);
+          data.set([...values.palB, 0], 32);
+          data.set([...values.palC, 0], 36);
+          data.set([...values.palD, 0], 40);
+          this.#device.queue.writeBuffer(this.#sweepUniforms, 0, data);
+        }
+
+        #draw(now) {
+          if (!this.#ready || !this.#pageBindGroup || !this.#pageTexture) return;
+          const canvas = this.#canvas;
+          const widthCss = canvas.clientWidth;
+          const heightCss = canvas.clientHeight;
+          if (!widthCss || !heightCss) return;
+
+          const encoder = this.#device.createCommandEncoder();
+          const pass = encoder.beginRenderPass({
+            colorAttachments: [
+              {
+                view: this.#context.getCurrentTexture().createView(),
+                clearValue: { r: 0, g: 0, b: 0, a: 0 },
+                loadOp: 'clear',
+                storeOp: 'store',
+              },
+            ],
+          });
+
+          const animation = this.#animation;
+          if (!animation) {
+            this.#writePageUniforms({
+              resDpr: [widthCss, heightCss, canvas.width / widthCss, 0],
+              dirPerp: [1, 0, 0, 1],
+              frame: [0, 1, 0, 1],
+              effect: [0, 0, 1, 0],
+              shape: [0, 1, 0.5, 0],
+            });
+            pass.setPipeline(this.#pagePipeline);
+            pass.setBindGroup(0, this.#pageBindGroup);
+            pass.draw(4);
+            pass.end();
+            this.#device.queue.submit([encoder.finish()]);
+            return;
+          }
+
+          const elapsed = Math.max(0, now - animation.start);
+          const t = clamp(elapsed / animation.duration);
+          const progress = 0.08 + 0.92 * (1 - (1 - t) ** 2.4);
+          const strength = (1 - t) ** 1.2 * smoothstep(clamp(elapsed / 140));
+          const ring = strength * smoothstep(clamp(elapsed / 120));
+          const tightness = 28;
+          const margin = Math.max(0.2, Math.sqrt(4.6 / tightness));
+          const start = -margin;
+          const end = 1 + margin + animation.curve;
+          const travel = start + (end - start) * progress;
+          const dir = DIRECTIONS[animation.direction];
+          const css = project(dir, widthCss, heightCss);
+          const gpu = project(dir, canvas.width, canvas.height);
+          const scale = Math.min(1, Math.max(0.25, Math.min(widthCss, heightCss) / 600)) * animation.intensity;
+
+          this.#writePageUniforms({
+            resDpr: [widthCss, heightCss, canvas.width / widthCss, 1],
+            dirPerp: [...css.dir, ...css.perp],
+            frame: [...css.axis, ...css.cross],
+            effect: [scale, travel * css.axis[1], (0.5 * css.axis[1]) / Math.sqrt(tightness), ring],
+            shape: [animation.curve, 1, 0.5, 0],
+          });
+          pass.setPipeline(this.#pagePipeline);
+          pass.setBindGroup(0, this.#pageBindGroup);
+          pass.draw(4);
+
+          this.#writeSweepUniforms({
+            resFeatherTime: [
+              canvas.width,
+              canvas.height,
+              (Math.min(24, 0.15 * Math.min(widthCss, heightCss)) * canvas.width) / widthCss,
+              (now - this.#clock) / 1000,
+            ],
+            progressAlphaTightStart: [progress, strength * 1.1, tightness, start],
+            posEndHueVerticalWave: [end, this.#hue, Math.abs(dir[1]), 0],
+            rippleSpeedBrightSwell: [1, 1, 1.15, 0.15],
+            shape: [animation.curve, 1, 0.5, 0],
+            dirPerp: [...gpu.dir, ...gpu.perp],
+            axisCrossRange: [...gpu.axis, ...gpu.cross],
+            palA: animation.palette.a,
+            palB: animation.palette.b,
+            palC: animation.palette.c,
+            palD: animation.palette.d,
+          });
+          pass.setPipeline(this.#sweepPipeline);
+          pass.setBindGroup(0, this.#sweepBindGroup);
+          pass.draw(4);
+          pass.end();
+          this.#device.queue.submit([encoder.finish()]);
+        }
+
+        play({ direction, duration, intensity, curve, palette }) {
+          cancelAnimationFrame(this.#frame);
+          if (!this.#ready) {
+            console.error('Glimm sweep: live HTML texture is not ready');
+            return;
+          }
+          this.#animation = { direction, duration, intensity, curve, palette, start: performance.now() };
+          const tick = now =>
+            this.#guard(() => {
+              if (!this.#animation) return;
+              if (now - this.#animation.start >= duration) {
+                this.stop();
+                return;
+              }
+              this.#draw(now);
+              this.#frame = requestAnimationFrame(tick);
+            });
+          this.#frame = requestAnimationFrame(tick);
+        }
+
+        stop() {
+          cancelAnimationFrame(this.#frame);
+          this.#frame = 0;
+          this.#animation = null;
+          this.#draw(performance.now());
+        }
+      }
+
+      try {
+        const sweep = await LiveSweepWebGPU.create($('canvas'), $('page'));
+        $('play').addEventListener('click', () => {
+          try {
+            if (
+              !['duration', 'intensity', 'curve'].every(
+                id => $(id).validity.valid && Number.isFinite($(id).valueAsNumber),
+              )
+            ) {
+              throw new Error('Invalid animation parameters');
+            }
+            sweep.play({
+              direction: $('direction').value,
+              duration: $('duration').valueAsNumber,
+              intensity: $('intensity').valueAsNumber,
+              curve: $('curve').valueAsNumber,
+              palette: PALETTES[$('palette').value],
+            });
+          } catch (error) {
+            console.error('Glimm sweep:', error);
+          }
+        });
+        $('stop').addEventListener('click', () => {
+          try {
+            sweep.stop();
+          } catch (error) {
+            console.error('Glimm sweep:', error);
+          }
+        });
+      } catch (error) {
+        console.error('Glimm sweep:', error);
+      }
+    </script>
+  </body>
+</html>
