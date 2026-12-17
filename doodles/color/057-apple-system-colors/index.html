@@ -1,0 +1,185 @@
+<!doctype html>
+<!-- https://developer.apple.com/design/human-interface-guidelines/color#Specifications -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+      }
+
+      .table {
+        display: grid;
+        grid-template-columns: repeat(4, max-content) 1fr;
+        gap: 4px;
+
+        .th {
+          text-align: center;
+          font-weight: 600;
+          font-size: 0.6rem;
+          letter-spacing: 0.1ch;
+          text-transform: uppercase;
+        }
+      }
+
+      .sn {
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: #777;
+        text-box: cap alphabetic;
+        align-self: center;
+      }
+
+      .swatch {
+        width: 57px;
+        height: 1rem;
+        border-radius: 0.25rem;
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+        min-height: 100%;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <div class="table" id="system-colors" style="margin-top: 8px"></div>
+      <div class="table" id="gray-colors" style="margin-top: 12px"></div>
+    </main>
+
+    <script>
+      const columns = ['Light', 'Dark', 'Light HC', 'Dark HC', ''];
+
+      const systemColors = [
+        ['Red', [255, 56, 60], [255, 66, 69], [233, 21, 45], [255, 97, 101]],
+        [
+          'Orange',
+          [255, 141, 40],
+          [255, 146, 48],
+          [197, 83, 0],
+          [255, 160, 86],
+        ],
+        ['Yellow', [255, 204, 0], [255, 214, 0], [161, 106, 0], [254, 223, 67]],
+        ['Green', [52, 199, 89], [48, 209, 88], [0, 137, 50], [74, 217, 104]],
+        ['Mint', [0, 200, 179], [0, 218, 195], [0, 133, 117], [84, 223, 203]],
+        ['Teal', [0, 195, 208], [0, 210, 224], [0, 129, 152], [59, 221, 236]],
+        ['Cyan', [0, 192, 232], [60, 211, 254], [0, 126, 174], [109, 217, 255]],
+        ['Blue', [0, 136, 255], [0, 145, 255], [30, 110, 244], [92, 184, 255]],
+        [
+          'Indigo',
+          [97, 85, 245],
+          [109, 124, 255],
+          [86, 74, 222],
+          [167, 170, 255],
+        ],
+        [
+          'Purple',
+          [203, 48, 224],
+          [219, 52, 242],
+          [176, 47, 194],
+          [234, 141, 255],
+        ],
+        ['Pink', [255, 45, 85], [255, 55, 95], [231, 18, 77], [255, 138, 196]],
+        [
+          'Brown',
+          [172, 127, 94],
+          [183, 138, 102],
+          [149, 109, 81],
+          [219, 166, 121],
+        ],
+      ];
+
+      const grayColors = [
+        [
+          'Gray 1',
+          [142, 142, 147],
+          [142, 142, 147],
+          [108, 108, 112],
+          [174, 174, 178],
+        ],
+        [
+          'Gray 2',
+          [174, 174, 178],
+          [99, 99, 102],
+          [142, 142, 147],
+          [124, 124, 128],
+        ],
+        [
+          'Gray 3',
+          [199, 199, 204],
+          [72, 72, 74],
+          [174, 174, 178],
+          [84, 84, 86],
+        ],
+        [
+          'Gray 4',
+          [209, 209, 214],
+          [58, 58, 60],
+          [188, 188, 192],
+          [68, 68, 70],
+        ],
+        [
+          'Gray 5',
+          [229, 229, 234],
+          [44, 44, 46],
+          [216, 216, 220],
+          [54, 54, 56],
+        ],
+        [
+          'Gray 6',
+          [242, 242, 247],
+          [28, 28, 30],
+          [235, 235, 240],
+          [36, 36, 38],
+        ],
+      ];
+
+      function toHex(rgb) {
+        return (
+          '#'
+          + rgb
+            .map((value) => value.toString(16).padStart(2, '0'))
+            .join('')
+            .toUpperCase()
+        );
+      }
+
+      function renderTable(id, rows) {
+        const table = document.getElementById(id);
+        const headers = columns
+          .map((column, i) => `<div class="th"><span>${column}</span></div>`)
+          .join('');
+        const swatches = rows
+          .map(([name, ...colors]) => {
+            const cells = colors
+              .map(
+                (rgb, i) =>
+                  `<div><button type="button" class="swatch" style="background-color: rgb(${rgb.join(', ')})" data-hex="${toHex(rgb)}"></button></div>`,
+              )
+              .join('');
+            return `${cells}<div class="sn">${name}</div>`;
+          })
+          .join('');
+
+        table.innerHTML = `${headers}${swatches}`;
+      }
+
+      renderTable('system-colors', systemColors);
+      renderTable('gray-colors', grayColors);
+
+      document.addEventListener('click', async (event) => {
+        const swatch = event.target.closest('button[data-hex]');
+        if (!swatch) return;
+        const value = swatch.dataset.hex;
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch (_) {
+          /* Try the local-file-compatible fallback. */
+        }
+      });
+    </script>
+  </body>
+</html>

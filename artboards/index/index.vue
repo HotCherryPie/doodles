@@ -10,7 +10,7 @@ const doodles = import.meta.glob('#doodles/common/*/index.ts', {
 <template>
   <Bento scale="2rem" gap="0.5rem" :class="$style.bento" rulers="outline">
     <template v-for="(doodle, i) in Object.values(doodles)" :key="i.toString()">
-      <Presenter :doodle />
+      <Presenter :doodle titled />
     </template>
   </Bento>
 </template>

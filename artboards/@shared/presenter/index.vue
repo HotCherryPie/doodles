@@ -4,6 +4,7 @@ import type { Component, FunctionalComponent, Slot, StyleValue } from 'vue';
 
 interface Props {
   doodle: Doodle;
+  titled?: boolean;
 }
 
 interface Slots {
@@ -63,11 +64,22 @@ function handleClick() {
 <template>
   <slot :Wrapper :style>
     <template v-if="typeof doodle.source === 'string'">
-      <iframe :key :src="doodle.source" :style @click="handleClick()" />
+      <iframe
+        :key
+        :src="doodle.source"
+        :style
+        :title="titled ? doodle.name : undefined"
+        @click="handleClick()"
+      />
     </template>
 
     <template v-else>
-      <div :key :style @click="handleClick()">
+      <div
+        :key
+        :style
+        :title="titled ? doodle.name : undefined"
+        @click="handleClick()"
+      >
         <component :is="doodle.source" />
       </div>
     </template>
