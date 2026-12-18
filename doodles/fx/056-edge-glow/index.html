@@ -49,19 +49,6 @@
           border-radius: 16px;
         }
 
-        &[data-shape='clipped'] {
-          clip-path: polygon(
-            0 0,
-            75% 0,
-            75% 12%,
-            100% 12%,
-            100% 100%,
-            20% 100%,
-            20% 88%,
-            0 88%
-          );
-        }
-
         &[data-shape='shaped'] {
           /* Squircle parameters */
           --desired-radius: 50px;
@@ -188,7 +175,6 @@
         <select id="shape">
           <option value="rectangle">Rectangle</option>
           <option value="rounded">Rounded</option>
-          <option value="clipped">Clipped</option>
           <option value="holed">Holed</option>
           <option value="shaped" selected>Shaped</option>
         </select>

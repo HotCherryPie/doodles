@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-001">
+  <head>
+    <style>
+      html {
+        font: 12px system-ui;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+
+    <style>
+      /* prettier-ignore */
+      @function --box-color(--hue <angle>) returns <color> {
+        --l: calc(0.67
+          + 0.09 * cos(var(--hue) - 125deg)
+          + 0.05 * cos(2 * var(--hue) - 115deg)
+          + 0.07 * cos(3 * var(--hue) + 65deg)
+          - 0.03 * cos(4 * var(--hue)));
+        --c: calc(0.17
+          + 0.03 * cos(var(--hue) + 15deg)
+          + 0.02 * cos(3 * var(--hue) - 15deg));
+        result: oklch(var(--l) var(--c) var(--hue));
+      }
+
+      /* The original text colors closely follow a darkened swatch. */
+      @function --text-color(--hue <angle>) returns <color> {
+        result: color-mix(in srgb, --box-color(var(--hue)) 70%, #111);
+      }
+
+      .legend li {
+        --swatch: --box-color(var(--hue));
+        --text: --text-color(var(--hue));
+      }
+
+      .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5em;
+      }
+
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 0.3em;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .legend li::before {
+        content: '';
+        height: 1.5em;
+        aspect-ratio: 1;
+        border-radius: 0.4em;
+        background: var(--swatch);
+      }
+    </style>
+  </head>
+
+  <body>
+    <ul class="legend">
+      <li style="--hue: 25deg">Coral Red</li>
+      <li style="--hue: 45deg">Tangerine Orange</li>
+      <li style="--hue: 75deg">Golden Yellow</li>
+      <li style="--hue: 130deg">Lime Green</li>
+      <li style="--hue: 155deg">Emerald Green</li>
+      <li style="--hue: 180deg">Teal</li>
+      <li style="--hue: 210deg">Cyan</li>
+      <li style="--hue: 250deg">Azure Blue</li>
+      <li style="--hue: 265deg">Royal Blue</li>
+      <li style="--hue: 305deg">Amethyst Purple</li>
+      <li style="--hue: 345deg">Magenta</li>
+    </ul>
+  </body>
+</html>
