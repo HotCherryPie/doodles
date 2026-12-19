@@ -43,16 +43,19 @@
 
       #block {
         background-color: #fff;
-        color: #777;
         width: 100%;
+        height: 100%;
+
+        color: #777;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><path fill='%23f7f7f7' d='M0 0h10v10H0zM10 10h10v10H10z'/></svg>");
-        background-size: 16px 16px;
-        background-repeat: repeat;
         outline: 1px solid #ccc;
         outline-offset: -1px;
         overflow: hidden;
+
+        background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><path fill='%23f7f7f7' d='M0 0h10v10H0zM10 10h10v10H10z'/></svg>");
+        background-size: 16px 16px;
+        background-repeat: repeat;
 
         > div {
           height: 30px;

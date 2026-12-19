@@ -1,0 +1,845 @@
+<!doctype html>
+<!--
+  This demo doesn't use scroll snapping because it introduces
+  jerky/jittery animation.
+-->
+<html lang="en-001">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        color: #332e28;
+
+        --reel-bg: #eee;
+        --reel-count: 3; /* must match the number of .reel elements */
+        --reel-width: 80px;
+        --reel-gap: 1px;
+        --reel-height: 160px; /* on-screen (canvas) height */
+        --item-height: 50px; /* must be px: the script parseFloat()s it */
+        --scene-width: calc(
+          var(--reel-count) * var(--reel-width) + (var(--reel-count) - 1) *
+            var(--reel-gap)
+        );
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-block-size: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        overscroll-behavior: none;
+      }
+
+      /* ---- Canvas ---------------------------------------------------- */
+
+      .reels {
+        position: relative;
+        inline-size: var(--scene-width);
+        block-size: var(--reel-height);
+      }
+
+      canvas {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        touch-action: pan-y;
+      }
+
+      /* ---- Drawable row -----------------------------------------------
+         Laid out by CSS, shown on screen only through the shader. CSS owns
+         all reel sizes, gaps and positions.
+         - Width must equal the canvas width: the shader maps canvas x
+           directly onto texture x.
+         - Height is the visible arc length, set from JS via --source-height
+           (250px = πR at zero perspective). */
+
+      .drawable-row {
+        inline-size: var(--scene-width);
+        block-size: var(--source-height, 250px);
+      }
+
+      .reel-layout {
+        position: relative; /* offsetParent for Reel#bounds() */
+        display: flex;
+        gap: var(--reel-gap);
+        justify-content: center;
+        inline-size: 100%;
+        block-size: 100%;
+      }
+
+      .reel {
+        position: relative;
+        flex: 0 0 var(--reel-width);
+        min-inline-size: 0;
+        block-size: 100%;
+        overflow: clip;
+        background: var(--reel-bg);
+      }
+
+      .scrollport {
+        inline-size: 100%;
+        min-inline-size: 0;
+        block-size: 100%;
+        overflow: hidden auto;
+        overflow-anchor: none;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        touch-action: pan-y;
+        user-select: none;
+        background: var(--reel-bg);
+      }
+
+      .numbers {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .numbers li {
+        inline-size: 100%;
+        block-size: var(--item-height);
+        display: grid;
+        place-items: center;
+        border-block-end: 1px solid #d9d4c9;
+        background: var(--reel-bg);
+        font-size: 30px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+
+      /* ---- Controls -------------------------------------------------- */
+
+      .controls {
+        inline-size: var(--scene-width);
+        display: grid;
+        gap: 8px;
+        font-size: 13px;
+      }
+
+      .control-heading {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+
+      input[type='range'] {
+        inline-size: 100%;
+        margin: 0;
+        accent-color: #625748;
+      }
+
+      #spin {
+        font: inherit;
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="reels">
+      <!-- The canvas's children are live, laid-out HTML (native scrolling
+           and input), but reach the screen only through the shader. -->
+      <canvas content="drawable">
+        <div class="drawable-row" drawable>
+          <div class="reel-layout">
+            <!-- Each reel declares one sequence; the script clones it above
+                 and below so the reel can scroll forever. -->
+            <div class="reel">
+              <div class="scrollport">
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+              </div>
+            </div>
+            <div class="reel">
+              <div class="scrollport">
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+              </div>
+            </div>
+            <div class="reel">
+              <div class="scrollport">
+                <ol class="numbers">
+                  <li>1</li>
+                  <li>2</li>
+                  <li>3</li>
+                  <li>4</li>
+                  <li>5</li>
+                  <li>6</li>
+                  <li>7</li>
+                  <li>8</li>
+                  <li>9</li>
+                  <li>10</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </canvas>
+    </div>
+
+    <div class="controls" style="display: none">
+      <div class="control-heading">
+        <span>Perspective</span><output id="distance"></output>
+      </div>
+      <input
+        id="perspective"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value="30"
+      />
+    </div>
+
+    <button id="spin" type="button" disabled>Spin</button>
+
+    <script type="module">
+      // =====================================================================
+      // DOM
+      // =====================================================================
+
+      const container = document.querySelector('.reels');
+      const canvas = container.querySelector('canvas');
+      const row = canvas.querySelector('.drawable-row');
+      const layout = row.querySelector('.reel-layout');
+      const slider = document.querySelector('#perspective');
+      const distanceOutput = document.querySelector('#distance');
+      const spinButton = document.querySelector('#spin');
+
+      // =====================================================================
+      // Geometry
+      //
+      // All lengths are CSS pixels. Each reel is a cylinder viewed by a single
+      // camera on the middle reel's horizontal centre line (x = 0), with unit
+      // magnification at the cylinder's front plane.
+      //
+      // Perspective k = RADIUS / D, where D is the camera's distance from the
+      // front plane: k = 0 is orthographic (camera at infinity) and k = 1 puts
+      // the camera one radius away. The slider maps 0–100 to k = 0–1.
+      // =====================================================================
+
+      const ITEM_HEIGHT = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          '--item-height',
+        ),
+      );
+      const NUMBER_COUNT = 10; // numbers per list = numbers per revolution
+      const CIRCUMFERENCE = ITEM_HEIGHT * NUMBER_COUNT;
+      // Exactly one list per physical revolution, at every perspective.
+      const RADIUS = CIRCUMFERENCE / (2 * Math.PI);
+      const MAX_REELS = 32;
+
+      /** Angle from the front at which the line of sight grazes the reel. */
+      const silhouetteAngle = (k) => Math.acos(k / (1 + k));
+
+      /** Arc length between the two silhouette edges = the row's CSS height. */
+      const visibleArcLength = (k) => 2 * RADIUS * silhouetteAngle(k);
+
+      /** Half of the reel's projected on-screen height. */
+      const projectedHalfHeight = (k) => RADIUS / Math.sqrt(1 + 2 * k);
+
+      const perspective = () => slider.valueAsNumber / 100;
+      const formatDistance = (k) => (k === 0 ? '∞' : `${(1 / k).toFixed(2)} R`);
+      const viewSize = () => ({
+        width: container.clientWidth,
+        height: container.clientHeight,
+      });
+
+      // =====================================================================
+      // Shader
+      // =====================================================================
+
+      const SHADER_URL = 'reels.wgsl';
+
+      // Uniform layout, mirrored by `struct Params` in reels.wgsl:
+      //   floats 0–7  k, silhouetteAngle, radius, arcScale,
+      //               viewWidth, viewHeight, reelCount, (unused)
+      //   floats 8+   one vec4 per reel: left, right, (unused), (unused)
+      // Arrays in uniform buffers need a 16-byte stride, hence a vec4 per reel.
+      const HEADER_FLOATS = 8;
+      const FLOATS_PER_REEL = 4;
+      const UNIFORM_FLOATS = HEADER_FLOATS + MAX_REELS * FLOATS_PER_REEL;
+
+      /**
+       * Loads the WGSL and appends the MAX_REELS declaration, so the uniform
+       * array size has a single source of truth here. Appending (rather than
+       * prepending) keeps compiler line numbers matching the file.
+       */
+      async function loadShaderSource() {
+        const response = await fetch(SHADER_URL);
+        if (!response.ok) {
+          throw new Error(
+            `Failed to load ${SHADER_URL}: ${response.status} ${response.statusText}`,
+          );
+        }
+        const source = await response.text();
+        return `${source}\nconst MAX_REELS: u32 = ${MAX_REELS}u;\n`;
+      }
+
+      // =====================================================================
+      // Reels
+      // =====================================================================
+
+      function requestPaint() {
+        try {
+          canvas.requestPaint();
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      /**
+       * A reel is a native scroll container holding three copies of its
+       * number list. Scrolling is always folded back into the middle copy,
+       * so the reel never reaches an end. CSS owns its size and position.
+       */
+      class Reel {
+        constructor(scrollport) {
+          this.scrollport = scrollport;
+          this.element = scrollport.parentElement; // the .reel box
+          this.list = scrollport.querySelector('.numbers');
+
+          // Clone the declared list above and below it. The original becomes
+          // the middle copy that defines one scroll cycle.
+          for (const position of ['beforebegin', 'afterend']) {
+            this.list.insertAdjacentElement(
+              position,
+              this.list.cloneNode(true),
+            );
+          }
+
+          scrollport.addEventListener(
+            'scroll',
+            () => {
+              this.wrap();
+              requestPaint();
+            },
+            { passive: true },
+          );
+        }
+
+        /** Height of one full number sequence, i.e. one revolution. */
+        get cycle() {
+          return this.list.offsetHeight;
+        }
+
+        /** Content-space y at the vertical middle of the visible window. */
+        center() {
+          const { scrollTop, clientHeight } = this.scrollport;
+          return scrollTop + clientHeight / 2;
+        }
+
+        /** Scrolls so that content-space y `center` (any value) is centred. */
+        setCenter(center) {
+          const top = center - this.scrollport.clientHeight / 2;
+          // Wrap before writing, so the browser never clamps the value first.
+          this.scrollport.scrollTop = this.wrapScrollTop(top);
+        }
+
+        /** Starts with number 1 centred. */
+        initialize() {
+          this.setCenter(this.cycle + ITEM_HEIGHT / 2);
+        }
+
+        /**
+         * After any scroll, jumps back into the middle copy, preserving the
+         * overshoot in both directions (not just the item index). Same
+         * scrollTop-based wrap as infinite-scroll.html. Only writes when out
+         * of range, so in-range scrolling is never interrupted.
+         */
+        wrap() {
+          const cycle = this.cycle;
+          const top = this.scrollport.scrollTop;
+          if (cycle > 0 && (top < cycle || top >= 2 * cycle)) {
+            this.scrollport.scrollTop = this.wrapScrollTop(top);
+          }
+        }
+
+        /** Maps any scrollTop to the equivalent position in [cycle, 2·cycle). */
+        wrapScrollTop(top) {
+          const cycle = this.cycle;
+          if (cycle <= 0) return top; // not laid out yet
+          return cycle + (((top % cycle) + cycle) % cycle);
+        }
+
+        /**
+         * Left and right edges as fractions of `width`. offsetLeft/offsetWidth
+         * are layout-space values, unaffected by the registered canvas
+         * transform.
+         */
+        bounds(width) {
+          const { offsetLeft, offsetWidth } = this.element;
+          return [offsetLeft / width, (offsetLeft + offsetWidth) / width];
+        }
+      }
+
+      // =====================================================================
+      // Spin
+      // =====================================================================
+
+      const SPIN_MIN_REVOLUTIONS = 10;
+      const SPIN_MAX_REVOLUTIONS = 15; // exclusive
+      const SPIN_DURATION = 3000; // ms, first reel
+      const SPIN_STAGGER = 450; // ms added per subsequent reel
+
+      const randomInt = (min, max) =>
+        min + Math.floor(Math.random() * (max - min + 1));
+
+      /** Smooth start, longer smooth stop (velocity peaks at t = 1/3). */
+      const spinEasing = (t) => 1 - (1 - t) ** 3 * (1 + 3 * t);
+
+      /** Picks the item `reel` will land on and how long it takes to get there. */
+      function planSpin(reel, index) {
+        const from = reel.center();
+        // The first item centre at least SPIN_MIN_REVOLUTIONS ahead…
+        const firstItem = Math.ceil(
+          (from + SPIN_MIN_REVOLUTIONS * reel.cycle - ITEM_HEIGHT / 2)
+            / ITEM_HEIGHT,
+        );
+        // …then a whole number of revolutions' worth of choices, so every
+        // number is equally likely to come up.
+        const choices =
+          (SPIN_MAX_REVOLUTIONS - SPIN_MIN_REVOLUTIONS) * NUMBER_COUNT;
+        const targetItem = firstItem + randomInt(0, choices - 1);
+        return {
+          reel,
+          from,
+          to: targetItem * ITEM_HEIGHT + ITEM_HEIGHT / 2,
+          duration: SPIN_DURATION + index * SPIN_STAGGER,
+        };
+      }
+
+      /** Calls step(elapsedMs) every animation frame until it returns false. */
+      function animate(step) {
+        return new Promise((resolve, reject) => {
+          let startTime;
+          const frame = (now) => {
+            try {
+              startTime ??= now;
+              if (step(now - startTime)) requestAnimationFrame(frame);
+              else resolve();
+            } catch (error) {
+              reject(error);
+            }
+          };
+          requestAnimationFrame(frame);
+        });
+      }
+
+      /**
+       * Animates an unbounded centre coordinate per reel. setCenter() folds it
+       * into the middle copy before writing scrollTop, so the real scroll
+       * position never approaches the ends of the three copies.
+       */
+      async function spin(reels) {
+        if (spinButton.disabled) return;
+        spinButton.disabled = true;
+        try {
+          const plans = reels.map(planSpin);
+          await animate((elapsed) => {
+            let running = false;
+            for (const { reel, from, to, duration } of plans) {
+              const t = Math.min(1, elapsed / duration);
+              reel.setCenter(from + (to - from) * spinEasing(t));
+              running ||= t < 1;
+            }
+            requestPaint();
+            return running;
+          });
+        } finally {
+          spinButton.disabled = false;
+        }
+      }
+
+      // =====================================================================
+      // Perspective
+      // =====================================================================
+
+      /** Updates the readout and resizes the row to the visible arc length. */
+      function applyPerspective(k) {
+        distanceOutput.value = formatDistance(k);
+        row.style.setProperty('--source-height', `${visibleArcLength(k)}px`);
+      }
+
+      // =====================================================================
+      // Renderer
+      // =====================================================================
+
+      function assertSupported() {
+        if (!navigator.gpu) {
+          throw new Error(
+            'WebGPU requires a secure context and a supported browser.',
+          );
+        }
+        const canvasMethods = [
+          'getElementImageDefaultSize',
+          'requestPaint',
+          'updateElementGeometry',
+        ];
+        if (canvasMethods.some((name) => typeof canvas[name] !== 'function')) {
+          throw new Error('Current HTML-in-Canvas API required (Chrome 157+).');
+        }
+      }
+
+      /** The drawable's backing size, rounded up to whole texels. */
+      function drawableSize(element) {
+        const size = canvas.getElementImageDefaultSize(element);
+        const width = Math.ceil(size.width);
+        const height = Math.ceil(size.height);
+        const valid =
+          Number.isFinite(width)
+          && Number.isFinite(height)
+          && width > 0
+          && height > 0;
+        if (!valid) {
+          throw new Error(
+            `Invalid row drawable size: ${size.width} × ${size.height}`,
+          );
+        }
+        return { width, height };
+      }
+
+      async function createPipeline(device, format) {
+        const shaderModule = device.createShaderModule({
+          label: 'Cylindrical HTML distortion',
+          code: await loadShaderSource(),
+        });
+        const { messages } = await shaderModule.getCompilationInfo();
+        for (const { type, lineNum, linePos, message } of messages) {
+          const text = `${SHADER_URL} ${lineNum}:${linePos}: ${message}`;
+          if (type === 'error') console.error(text);
+          else if (type === 'warning') console.warn(text);
+        }
+        if (messages.some(({ type }) => type === 'error')) {
+          throw new Error('WGSL compilation failed.');
+        }
+        return device.createRenderPipelineAsync({
+          label: 'Shared cylindrical projection',
+          layout: 'auto',
+          vertex: { module: shaderModule, entryPoint: 'vs' },
+          fragment: {
+            module: shaderModule,
+            entryPoint: 'fs',
+            targets: [{ format }],
+          },
+          primitive: { topology: 'triangle-list' },
+        });
+      }
+
+      /**
+       * Owns the GPU side: uploads the drawable row into a texture once per
+       * paint (the whole flex row, not once per reel) and draws it through
+       * the cylindrical projection.
+       */
+      async function createRenderer(canvas) {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) throw new Error('No WebGPU adapter available.');
+        const device = await adapter.requestDevice();
+        if (typeof device.queue.drawElementImageToTexture !== 'function') {
+          throw new Error('Current WebGPU HTML-in-Canvas upload API required.');
+        }
+
+        let lost = false;
+        device.addEventListener('uncapturederror', (event) =>
+          console.error('WebGPU:', event.error),
+        );
+        device.lost.then((info) => {
+          lost = true;
+          console.error('WebGPU device lost:', info.message);
+        });
+
+        const context = canvas.getContext('webgpu');
+        if (!context) throw new Error('WebGPU context creation failed.');
+        const format = navigator.gpu.getPreferredCanvasFormat();
+        context.configure({
+          device,
+          format,
+          alphaMode: 'premultiplied',
+          colorSpace: 'srgb',
+        });
+
+        const pipeline = await createPipeline(device, format);
+        const uniforms = new Float32Array(UNIFORM_FLOATS);
+        const uniformBuffer = device.createBuffer({
+          label: 'Camera and reel bounds',
+          size: uniforms.byteLength,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        const sampler = device.createSampler({
+          addressModeU: 'clamp-to-edge',
+          addressModeV: 'clamp-to-edge',
+          minFilter: 'linear',
+          magFilter: 'linear',
+        });
+
+        let texture = null;
+        let bindGroup = null;
+
+        /** (Re)creates the row texture and bind group when the drawable resizes. */
+        function ensureTexture(width, height) {
+          if (texture?.width === width && texture?.height === height) return;
+          const nextTexture = device.createTexture({
+            label: 'CSS flex row',
+            size: { width, height },
+            format: 'rgba8unorm',
+            usage:
+              GPUTextureUsage.TEXTURE_BINDING
+              | GPUTextureUsage.COPY_DST
+              | GPUTextureUsage.RENDER_ATTACHMENT,
+          });
+          bindGroup = device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: { buffer: uniformBuffer } },
+              { binding: 1, resource: nextTexture.createView() },
+              { binding: 2, resource: sampler },
+            ],
+          });
+          texture?.destroy();
+          texture = nextTexture;
+        }
+
+        function writeUniforms({
+          k,
+          viewWidth,
+          viewHeight,
+          arcScale,
+          reelBounds,
+        }) {
+          uniforms.set([
+            k,
+            silhouetteAngle(k),
+            RADIUS,
+            arcScale,
+            viewWidth,
+            viewHeight,
+            reelBounds.length,
+            0,
+          ]);
+          reelBounds.forEach(([left, right], i) => {
+            uniforms.set([left, right], HEADER_FLOATS + i * FLOATS_PER_REEL);
+          });
+          device.queue.writeBuffer(uniformBuffer, 0, uniforms);
+        }
+
+        return {
+          get lost() {
+            return lost;
+          },
+
+          /** Uploads `source` and draws one frame. */
+          render(source, { width, height }, frame) {
+            ensureTexture(width, height);
+            // One native DOM upload; no canvas readback or intermediate bitmap.
+            device.queue.drawElementImageToTexture(
+              { source },
+              {
+                texture,
+                size: { width, height },
+                colorSpace: 'srgb',
+                premultipliedAlpha: false,
+              },
+            );
+            writeUniforms(frame);
+
+            const encoder = device.createCommandEncoder();
+            const pass = encoder.beginRenderPass({
+              colorAttachments: [
+                {
+                  // The canvas texture must be acquired fresh for every frame.
+                  view: context.getCurrentTexture().createView(),
+                  clearValue: { r: 0, g: 0, b: 0, a: 0 },
+                  loadOp: 'clear',
+                  storeOp: 'store',
+                },
+              ],
+            });
+            pass.setPipeline(pipeline);
+            pass.setBindGroup(0, bindGroup);
+            pass.draw(3); // one full-canvas triangle
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+          },
+        };
+      }
+
+      // =====================================================================
+      // App
+      // =====================================================================
+
+      const MAX_PAINT_RETRIES = 120; // about 2 s at 60 fps
+
+      async function start() {
+        assertSupported();
+        const renderer = await createRenderer(canvas);
+
+        const reels = Array.from(
+          layout.querySelectorAll('.scrollport'),
+          (scrollport) => new Reel(scrollport),
+        );
+        if (reels.length > MAX_REELS) {
+          throw new Error(`At most ${MAX_REELS} reels are supported.`);
+        }
+        // Read the slider rather than assuming 0: the browser may restore it.
+        applyPerspective(perspective());
+
+        // ---- Painting ------------------------------------------------------
+
+        let failedPaints = 0;
+        let retryFrame = 0;
+        let hitTestKey = '';
+
+        function paint() {
+          const { width: viewWidth, height: viewHeight } = viewSize();
+          if (!viewWidth || !viewHeight) return;
+
+          const k = perspective();
+          const layoutHeight = parseFloat(getComputedStyle(row).blockSize);
+          renderer.render(row, drawableSize(row), {
+            k,
+            viewWidth,
+            viewHeight,
+            // ≈ 1, since the row's height is set to the visible arc length;
+            // keeps the texture mapping right if the two ever differ.
+            arcScale: visibleArcLength(k) / layoutHeight,
+            // Fractions of the view width, which equals the row/texture width.
+            reelBounds: reels.map((reel) => reel.bounds(viewWidth)),
+          });
+          syncHitTestTransform(k, viewWidth, viewHeight, layoutHeight);
+        }
+
+        /**
+         * Registers one affine hit-test transform for the whole drawable row,
+         * mapping its layout box linearly onto the projected reel. The real
+         * projection is nonlinear, so this only matches exactly at the centre
+         * and the two edges. The native scrollports keep their own CSS layout
+         * and scroll state.
+         */
+        function syncHitTestTransform(k, viewWidth, viewHeight, layoutHeight) {
+          const key = `${k}:${viewWidth}:${viewHeight}:${layoutHeight}`;
+          if (key === hitTestKey) return;
+          const halfHeight = projectedHalfHeight(k);
+          const transform = new DOMMatrix()
+            .translate(0, viewHeight / 2 - halfHeight)
+            .scale(1, (2 * halfHeight) / layoutHeight);
+          canvas.updateElementGeometry(row, { canvasTransform: transform });
+          hitTestKey = key;
+        }
+
+        // Paints can fail transiently (e.g. before the drawable has a size),
+        // so a failed paint is retried next frame, up to MAX_PAINT_RETRIES.
+        function retryPaint(error) {
+          if (failedPaints === 0) {
+            console.error('CSS-layout reels:', error);
+          } else if (failedPaints === MAX_PAINT_RETRIES) {
+            console.error(
+              `CSS-layout reels: stopped retrying after ${MAX_PAINT_RETRIES} attempts:`,
+              error,
+            );
+          }
+          if (failedPaints++ < MAX_PAINT_RETRIES && !retryFrame) {
+            retryFrame = requestAnimationFrame(() => {
+              retryFrame = 0;
+              requestPaint();
+            });
+          }
+        }
+
+        canvas.onpaint = () => {
+          if (renderer.lost) return;
+          try {
+            paint();
+            failedPaints = 0;
+            cancelAnimationFrame(retryFrame);
+            retryFrame = 0;
+          } catch (error) {
+            retryPaint(error);
+          }
+        };
+
+        // ---- Canvas size ---------------------------------------------------
+
+        function resizeCanvas(width, height) {
+          if (!width || !height) return;
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+          }
+          requestPaint();
+        }
+
+        // Size the backing store in exact device pixels, so the shader's
+        // fwidth()-based anti-aliasing works per physical pixel.
+        new ResizeObserver(([entry]) => {
+          const [{ inlineSize, blockSize }] = entry.devicePixelContentBoxSize;
+          resizeCanvas(inlineSize, blockSize);
+        }).observe(canvas, { box: 'device-pixel-content-box' });
+
+        // Best estimate until the observer's first callback arrives.
+        const { width, height } = viewSize();
+        resizeCanvas(
+          Math.round(width * devicePixelRatio),
+          Math.round(height * devicePixelRatio),
+        );
+
+        // ---- Controls ------------------------------------------------------
+
+        requestAnimationFrame(() => {
+          for (const reel of reels) reel.initialize();
+          spinButton.disabled = false;
+          requestPaint();
+        });
+
+        spinButton.addEventListener('click', () => {
+          spin(reels).catch((error) => console.error(error));
+        });
+
+        slider.addEventListener('input', () => {
+          // Resizing the row changes every scrollport's clientHeight, so
+          // remember what is centred and restore it afterwards.
+          const centers = reels.map((reel) => reel.center());
+          applyPerspective(perspective());
+          reels.forEach((reel, i) => reel.setCenter(centers[i]));
+          failedPaints = 0; // re-arm paint retries
+          requestPaint();
+        });
+      }
+
+      start().catch((error) => console.error(error));
+    </script>
+  </body>
+</html>
