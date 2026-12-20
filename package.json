@@ -67,7 +67,7 @@
   },
   "devDependencies": {
     "@(67)/configs.js": "github:HotCherryPie/configs.js#v0.0.0-alpha-39",
-    "@(67)/utils.css": "github:HotCherryPie/utils.css#v0.0.0-alpha-12",
+    "@(67)/utils.css": "github:HotCherryPie/utils.css#v0.0.0-alpha-13",
     "@babel/types": "~8.0.10",
     "@types/node": "~26.6.12",
     "@vitejs/plugin-vue": "~6.1.2",
