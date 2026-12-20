@@ -8,6 +8,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+    <!-- Resolves the bare "@web-kits/audio" import without a bundler.
+         Delete this if you install the package with npm and bundle. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@web-kits/audio": "https://cdn.jsdelivr.net/npm/@web-kits/audio@0.2.0/+esm"
+        }
+      }
+    </script>
+
     <style>
       :root {
         color-scheme: light;
@@ -228,9 +238,8 @@
     <button id="spin" type="button" disabled>Spin</button>
 
     <script type="module">
-      // =====================================================================
-      // DOM
-      // =====================================================================
+      import { defineSound } from '@web-kits/audio';
+      import shaderText from './reels.wgsl' with { type: 'text' };
 
       const container = document.querySelector('.reels');
       const canvas = container.querySelector('canvas');
@@ -283,8 +292,6 @@
       // Shader
       // =====================================================================
 
-      const SHADER_URL = 'reels.wgsl';
-
       // Uniform layout, mirrored by `struct Params` in reels.wgsl:
       //   floats 0–7  k, silhouetteAngle, radius, arcScale,
       //               viewWidth, viewHeight, reelCount, (unused)
@@ -294,21 +301,10 @@
       const FLOATS_PER_REEL = 4;
       const UNIFORM_FLOATS = HEADER_FLOATS + MAX_REELS * FLOATS_PER_REEL;
 
-      /**
-       * Loads the WGSL and appends the MAX_REELS declaration, so the uniform
-       * array size has a single source of truth here. Appending (rather than
-       * prepending) keeps compiler line numbers matching the file.
-       */
-      async function loadShaderSource() {
-        const response = await fetch(SHADER_URL);
-        if (!response.ok) {
-          throw new Error(
-            `Failed to load ${SHADER_URL}: ${response.status} ${response.statusText}`,
-          );
-        }
-        const source = await response.text();
-        return `${source}\nconst MAX_REELS: u32 = ${MAX_REELS}u;\n`;
-      }
+      // Append the MAX_REELS declaration so the uniform array size has a
+      // single source of truth here. Appending (rather than prepending) keeps
+      // compiler line numbers matching reels.wgsl.
+      const SHADER_SOURCE = `${shaderText}\nconst MAX_REELS: u32 = ${MAX_REELS}u;\n`;
 
       // =====================================================================
       // Reels
@@ -328,10 +324,20 @@
        * so the reel never reaches an end. CSS owns its size and position.
        */
       class Reel {
-        constructor(scrollport) {
+        /**
+         * @param {HTMLElement} scrollport
+         * @param {(steps: number, elapsedMs: number) => void} onNumberChange
+         *   Called when a scroll moves a different number under the centre
+         *   line. `steps` is how many numbers passed since the previous
+         *   scroll event, and `elapsedMs` is how long ago that event was.
+         */
+        constructor(scrollport, onNumberChange = () => {}) {
           this.scrollport = scrollport;
           this.element = scrollport.parentElement; // the .reel box
           this.list = scrollport.querySelector('.numbers');
+          this.onNumberChange = onNumberChange;
+          this.lastNumber = null; // unknown until the first scroll
+          this.lastScrollTime = 0;
 
           // Clone the declared list above and below it. The original becomes
           // the middle copy that defines one scroll cycle.
@@ -346,6 +352,7 @@
             'scroll',
             () => {
               this.wrap();
+              this.detectNumberChange();
               requestPaint();
             },
             { passive: true },
@@ -394,6 +401,27 @@
           const cycle = this.cycle;
           if (cycle <= 0) return top; // not laid out yet
           return cycle + (((top % cycle) + cycle) % cycle);
+        }
+
+        /** Index (0-based) of the number whose slot is under the centre line. */
+        currentNumber() {
+          return Math.floor(this.center() / ITEM_HEIGHT) % NUMBER_COUNT;
+        }
+
+        /** Reports numbers that crossed the centre line since the last scroll. */
+        detectNumberChange() {
+          const now = performance.now();
+          const number = this.currentNumber();
+          if (this.lastNumber !== null && number !== this.lastNumber) {
+            // Shortest way round the reel, so wrapping from the last number
+            // back to the first counts as one step, not nine.
+            const half = NUMBER_COUNT / 2;
+            const offset = number - this.lastNumber + NUMBER_COUNT + half;
+            const steps = Math.abs((offset % NUMBER_COUNT) - half);
+            this.onNumberChange(steps, now - this.lastScrollTime);
+          }
+          this.lastNumber = number;
+          this.lastScrollTime = now;
         }
 
         /**
@@ -485,6 +513,91 @@
         }
       }
 
+      const TICK_MAX_BURST = 4; // most ticks played for one scroll event
+      const TICK_MAX_SPACING = 25; // ms, upper bound between queued ticks
+
+      /** Spin button: a mechanical clunk, then a two-note 8-bit "start" chime. */
+      const leverSound = defineSound({
+        layers: [
+          // Body of the clunk: a fast downward pitch drop.
+          {
+            source: { type: 'sine', frequency: { start: 180, end: 55 } },
+            envelope: { attack: 0.002, decay: 0.16 },
+            gain: 0.6,
+          },
+          // The latch snapping: a short band-passed noise burst.
+          {
+            source: { type: 'noise', color: 'white' },
+            filter: { type: 'bandpass', frequency: 2400, resonance: 3 },
+            envelope: { decay: 0.04 },
+            gain: 0.45,
+          },
+          // Chime, note 1 (B5): square wave through a bitcrusher.
+          {
+            source: { type: 'square', frequency: 988 },
+            envelope: { decay: 0.08 },
+            gain: 0.1,
+            delay: 0.05,
+            effects: [
+              { type: 'bitcrusher', bits: 5, sampleRateReduction: 4, mix: 0.6 },
+            ],
+          },
+          // Chime, note 2 (E6), a little later and longer.
+          {
+            source: { type: 'square', frequency: 1319 },
+            envelope: { decay: 0.16 },
+            gain: 0.1,
+            delay: 0.12,
+            effects: [
+              { type: 'bitcrusher', bits: 5, sampleRateReduction: 4, mix: 0.6 },
+            ],
+          },
+        ],
+      });
+
+      /** One number passing the centre line: a detent click with a tiny ping. */
+      const tickSound = defineSound({
+        layers: [
+          // The pawl hitting a detent: a very short, bright click.
+          {
+            source: { type: 'noise', color: 'white' },
+            filter: { type: 'bandpass', frequency: 3800, resonance: 4 },
+            envelope: { decay: 0.012 },
+            gain: 0.5,
+          },
+          // A small metallic ping.
+          {
+            source: { type: 'triangle', frequency: 2200 },
+            envelope: { decay: 0.02 },
+            gain: 0.12,
+          },
+        ],
+      });
+
+      /**
+       * True once the page has had a click, tap or key press. Before that the
+       * browser keeps audio suspended, and sounds played meanwhile aren't
+       * dropped: they wait and all start together when audio resumes.
+       */
+      const audioAllowed = () => navigator.userActivation.hasBeenActive;
+
+      /** Returns a tick player for one reel, with random variation per tick. */
+      function createReelTicker() {
+        const options = { jitter: { detune: 30, volume: 0.15 } };
+        return (steps, elapsedMs) => {
+          if (!audioAllowed()) return;
+
+          // At full speed more than one number can pass between two scroll
+          // events, so spread their ticks over the time since the last one.
+          const ticks = Math.min(steps, TICK_MAX_BURST);
+          const spacing = Math.min(elapsedMs / ticks, TICK_MAX_SPACING);
+          tickSound(options);
+
+          for (let i = 1; i < ticks; i++)
+            setTimeout(() => tickSound(options), i * spacing);
+        };
+      }
+
       // =====================================================================
       // Perspective
       // =====================================================================
@@ -500,19 +613,19 @@
       // =====================================================================
 
       function assertSupported() {
-        if (!navigator.gpu) {
+        if (!navigator.gpu)
           throw new Error(
             'WebGPU requires a secure context and a supported browser.',
           );
-        }
+
         const canvasMethods = [
           'getElementImageDefaultSize',
           'requestPaint',
           'updateElementGeometry',
         ];
-        if (canvasMethods.some((name) => typeof canvas[name] !== 'function')) {
+
+        if (canvasMethods.some((name) => typeof canvas[name] !== 'function'))
           throw new Error('Current HTML-in-Canvas API required (Chrome 157+).');
-        }
       }
 
       /** The drawable's backing size, rounded up to whole texels. */
@@ -525,28 +638,31 @@
           && Number.isFinite(height)
           && width > 0
           && height > 0;
-        if (!valid) {
+
+        if (!valid)
           throw new Error(
             `Invalid row drawable size: ${size.width} × ${size.height}`,
           );
-        }
+
         return { width, height };
       }
 
       async function createPipeline(device, format) {
         const shaderModule = device.createShaderModule({
           label: 'Cylindrical HTML distortion',
-          code: await loadShaderSource(),
+          code: SHADER_SOURCE,
         });
+
         const { messages } = await shaderModule.getCompilationInfo();
         for (const { type, lineNum, linePos, message } of messages) {
-          const text = `${SHADER_URL} ${lineNum}:${linePos}: ${message}`;
+          const text = `reels.wgsl ${lineNum}:${linePos}: ${message}`;
           if (type === 'error') console.error(text);
           else if (type === 'warning') console.warn(text);
         }
-        if (messages.some(({ type }) => type === 'error')) {
+
+        if (messages.some(({ type }) => type === 'error'))
           throw new Error('WGSL compilation failed.');
-        }
+
         return device.createRenderPipelineAsync({
           label: 'Shared cylindrical projection',
           layout: 'auto',
@@ -567,11 +683,13 @@
        */
       async function createRenderer(canvas) {
         const adapter = await navigator.gpu.requestAdapter();
+
         if (!adapter) throw new Error('No WebGPU adapter available.');
+
         const device = await adapter.requestDevice();
-        if (typeof device.queue.drawElementImageToTexture !== 'function') {
+
+        if (typeof device.queue.drawElementImageToTexture !== 'function')
           throw new Error('Current WebGPU HTML-in-Canvas upload API required.');
-        }
 
         let lost = false;
         device.addEventListener('uncapturederror', (event) =>
@@ -583,7 +701,9 @@
         });
 
         const context = canvas.getContext('webgpu');
+
         if (!context) throw new Error('WebGPU context creation failed.');
+
         const format = navigator.gpu.getPreferredCanvasFormat();
         context.configure({
           device,
@@ -705,15 +825,18 @@
 
       async function start() {
         assertSupported();
+
         const renderer = await createRenderer(canvas);
+        const scrollports = layout.querySelectorAll('.scrollport');
+
+        if (scrollports.length > MAX_REELS)
+          throw new Error(`At most ${MAX_REELS} reels are supported.`);
 
         const reels = Array.from(
-          layout.querySelectorAll('.scrollport'),
-          (scrollport) => new Reel(scrollport),
+          scrollports,
+          (scrollport) => new Reel(scrollport, createReelTicker()),
         );
-        if (reels.length > MAX_REELS) {
-          throw new Error(`At most ${MAX_REELS} reels are supported.`);
-        }
+
         // Read the slider rather than assuming 0: the browser may restore it.
         applyPerspective(perspective());
 
@@ -824,7 +947,9 @@
           requestPaint();
         });
 
+        // The click is itself a user gesture, so the lever can play directly.
         spinButton.addEventListener('click', () => {
+          leverSound();
           spin(reels).catch((error) => console.error(error));
         });
 
