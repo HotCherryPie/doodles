@@ -4,6 +4,7 @@
 - [Сочный Liquid Glass на ЛЮБОМ сайте](https://www.youtube.com/watch?v=BqZh5ENXLTI&t=668s)
 
 * [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass)
+* [`unzoid/liquid-glass`](https://github.com/unzoid/liquid-glass)
 * [`AndrewPrifer/liquid-dom`](https://github.com/AndrewPrifer/liquid-dom)
 * [`jeantimex/glass-effect-webgpu`](https://github.com/jeantimex/glass-effect-webgpu)
 
