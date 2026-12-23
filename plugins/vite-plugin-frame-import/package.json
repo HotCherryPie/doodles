@@ -9,10 +9,10 @@
   "exports": {
     "./*": "./lib/*"
   },
-  "dependencies": {
-    "mrmime": "~2.0.1"
-  },
   "peerDependencies": {
     "vite": "^8.1.0"
+  },
+  "dependencies": {
+    "mrmime": "~2.0.1"
   }
 }

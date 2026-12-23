@@ -25,6 +25,7 @@
         color: #332e28;
 
         --reel-bg: #eee;
+        --reel-divider: 0.5px solid #d0d0d0;
         --reel-count: 3; /* must match the number of .reel elements */
         --reel-width: 80px;
         --reel-gap: 1px;
@@ -119,7 +120,7 @@
         block-size: var(--item-height);
         display: grid;
         place-items: center;
-        border-block-end: 1px solid #d9d4c9;
+        border-block-end: var(--reel-divider);
         background: var(--reel-bg);
         font-size: 30px;
         font-weight: 600;

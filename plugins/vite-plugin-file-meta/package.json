@@ -9,10 +9,10 @@
   "exports": {
     "./*": "./lib/*"
   },
-  "dependencies": {
-    "pathe": "^2.0.3"
-  },
   "peerDependencies": {
     "vite": "^8.1.0"
+  },
+  "dependencies": {
+    "pathe": "^2.0.3"
   }
 }
