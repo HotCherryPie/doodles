@@ -4,4 +4,5 @@ export default {
   source,
   name: 'Edge Glow',
   size: [13, 9],
+  tags: ['ai-assisted'],
 } satisfies Doodle;

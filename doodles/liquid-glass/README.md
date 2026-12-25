@@ -5,6 +5,7 @@
 
 * [`bilalgursen/liquid-glass`](https://github.com/bilalgursen/liquid-glass)
 * [`unzoid/liquid-glass`](https://github.com/unzoid/liquid-glass)
+* [`Glass-HQ/liquid-glass`](https://github.com/Glass-HQ/liquid-glass)
 * [`AndrewPrifer/liquid-dom`](https://github.com/AndrewPrifer/liquid-dom)
 * [`jeantimex/glass-effect-webgpu`](https://github.com/jeantimex/glass-effect-webgpu)
 

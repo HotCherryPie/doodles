@@ -3,6 +3,8 @@
 
 import type { Component } from 'vue';
 
+type Tag = 'ai-assisted';
+
 declare global {
   export interface Doodle {
     source: string | Component;
@@ -14,6 +16,7 @@ declare global {
     subgrid?: true;
     zIndex?: number;
     onClick?: 'remount';
+    tags?: readonly [Tag, ...Tag[]];
   }
 
   /* Based on
